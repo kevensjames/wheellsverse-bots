@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wheellsverse-bots.pages.dev/sitemap.xml
+Sitemap: https://wheellsverse.com/sitemap.xml

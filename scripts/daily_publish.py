@@ -155,7 +155,7 @@ def run_daily_publish() -> dict:
             logger.error(f"    ❌ {bot_name}: {e}")
 
     # ── Step 2: Publish to blog ───────────────────────────────────────────────
-    site_base = os.getenv("CTA_URL", "https://wheellsverse-bots.pages.dev").rstrip("/")
+    site_base = os.getenv("CTA_URL", "https://wheellsverse.com").rstrip("/")
     blog_urls = []
     for md_path in results["generated"]:
         try:
@@ -179,7 +179,7 @@ def run_daily_publish() -> dict:
         try:
             from datetime import datetime as _dt
             today = _dt.now().strftime("%Y-%m-%d")
-            base_url = os.getenv("CTA_URL", "https://wheellsverse-bots.pages.dev").rstrip("/")
+            base_url = os.getenv("CTA_URL", "https://wheellsverse.com").rstrip("/")
             blog_dir = ROOT / "frontend" / "blog"
             posts = sorted(blog_dir.glob("*.html"),
                                key=lambda f: f.stat().st_mtime, reverse=True)
@@ -187,7 +187,7 @@ def run_daily_publish() -> dict:
             urls += [f'  <url><loc>{base_url}/blog/</loc><changefreq>daily</changefreq><priority>0.9</priority><lastmod>{today}</lastmod></url>']
             for p in posts:
                 if p.name != "index.html":
-                    urls.append(f'  <url><loc>{base_url}/blog/{p.name}</loc><changefreq>weekly</changefreq><priority>0.8</priority><lastmod>{today}</lastmod></url>')
+                    urls.append(f'  <url><loc>{base_url}/blog/{p.stem}</loc><changefreq>weekly</changefreq><priority>0.8</priority><lastmod>{today}</lastmod></url>')
             sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             sitemap += '\n'.join(urls) + '\n</urlset>'
             (ROOT / "frontend" / "sitemap.xml").write_text(sitemap)
