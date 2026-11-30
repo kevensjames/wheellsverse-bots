@@ -18,7 +18,7 @@ import os as _os
 
 ROOT = Path(__file__).parent.parent
 BLOG_DIR = ROOT / "frontend" / "blog"
-SITE_URL = "https://wheellsverse-bots.pages.dev"
+SITE_URL = "https://wheellsverse.com"
 
 # OLD: affiliate-bar links hardcoded /go/webull (anchor "Robinhood"),
 # OLD: /go/coinbase, and https://www.amazon.com/s?k=passive+income+investing&tag=wheellsverse-20.
@@ -357,7 +357,7 @@ def build_sitemap(posts: list) -> str:
     ]
     for p in posts:
         urls.append(
-            f"  <url><loc>{SITE_URL}{p['url']}</loc>"
+            f"  <url><loc>{SITE_URL}{p['url'].removesuffix('.html')}</loc>"
             f"<changefreq>weekly</changefreq><priority>0.8</priority>"
             f"<lastmod>{p['date']}</lastmod></url>"
         )
