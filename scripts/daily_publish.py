@@ -29,6 +29,9 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
+# Public site host for links and the sitemap. Not CTA_URL: that env var is a
+# call-to-action link (a PDF on the preview host in .env.example).
+SITE_URL = "https://wheellsverse.com"
 sys.path.insert(0, str(ROOT))
 
 from dotenv import load_dotenv  # noqa: E402
@@ -155,7 +158,7 @@ def run_daily_publish() -> dict:
             logger.error(f"    ❌ {bot_name}: {e}")
 
     # ── Step 2: Publish to blog ───────────────────────────────────────────────
-    site_base = os.getenv("CTA_URL", "https://wheellsverse.com").rstrip("/")
+    site_base = SITE_URL
     blog_urls = []
     for md_path in results["generated"]:
         try:
@@ -179,7 +182,7 @@ def run_daily_publish() -> dict:
         try:
             from datetime import datetime as _dt
             today = _dt.now().strftime("%Y-%m-%d")
-            base_url = os.getenv("CTA_URL", "https://wheellsverse.com").rstrip("/")
+            base_url = SITE_URL
             blog_dir = ROOT / "frontend" / "blog"
             posts = sorted(blog_dir.glob("*.html"),
                                key=lambda f: f.stat().st_mtime, reverse=True)
