@@ -2,6 +2,8 @@
 
 Stage 11 replaces this with real `admin_users` table auth.
 """
+import hmac
+
 from fastapi import Header, HTTPException, status
 
 from app.config import settings
@@ -13,7 +15,10 @@ def require_admin_token(x_admin_token: str | None = Header(default=None)) -> Non
     env var, this keeps working; once JWT_SECRET_KEY can be removed entirely,
     the fallback in config.admin_token goes too."""
     expected = settings.admin_token
-    if not x_admin_token or not expected or x_admin_token != expected:
+    # Constant-time compare (bytes, so a non-ASCII header is a 403, not a 500).
+    if not x_admin_token or not expected or not hmac.compare_digest(
+        x_admin_token.encode("utf-8"), expected.encode("utf-8")
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin token required",
