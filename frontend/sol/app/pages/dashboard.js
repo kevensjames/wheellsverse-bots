@@ -257,28 +257,85 @@ function _nextDayOfMonth(from, dayOfMonth) {
 }
 
 // Consume a pending invite code stored from the landing page ?invite=... URL.
-// Runs once per session — we clear the sessionStorage entry after the attempt
-// so a second tab refresh doesn't loop-retry a rejected code.
+// Anyone can send such a link, so this never joins by itself: it shows the
+// circle the code points to and joins only when the member clicks "Join circle"
+// (like Discover's "Confirm & join"). Cancel or Escape discards the invite. The
+// code stays stored until the member decides, so a reload asks again.
+let _inviteDlgCode = null;   // the code the open invite dialog is about
 async function consumePendingInvite() {
   const code = sessionStorage.getItem('sol_pending_invite');
-  if (!code) return;
-  sessionStorage.removeItem('sol_pending_invite');
+  if (!code || _inviteDlgCode) return;
+  const dlg = document.getElementById('inviteJoinDialog');
+  const content = document.getElementById('inviteJoinContent');
+  if (!dlg || !content) return;
+  _inviteDlgCode = code;
+  content.innerHTML = '<h3 id="inviteJoinTitle">Savings circle invite</h3><div class="spinner"></div>';
+  SolDialog.open(dlg, { initialFocus: false, onClose: _inviteDialogClosed });
+  const modal = dlg.querySelector('.modal'); if (modal) { modal.setAttribute('tabindex', '-1'); modal.focus(); }
+  // Read-only preview of the circle. If it cannot be loaded, the dialog says so;
+  // either way nothing joins until the member clicks Join.
+  let g = null;
+  try { g = await api('/groups/invite/' + encodeURIComponent(code), { noAbort: true }); } catch { g = null; }
+  if (_inviteDlgCode !== code) return;   // dismissed while loading
+  renderInviteDialog(code, g && typeof g === 'object' && !Array.isArray(g) ? g : null);
+}
+function renderInviteDialog(code, g) {
+  const content = document.getElementById('inviteJoinContent');
+  if (!content) return;
+  const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const contrib = num(g && g.contribution_cents), day = num(g && g.payout_day_of_month);
+  const cnt = num(g && g.member_count), cap = num(g && g.max_members);
+  const cadence = g && (g.frequency || g.cadence) ? String(g.frequency || g.cadence) : '';
+  const cadenceStr = (cadence ? cadence.charAt(0).toUpperCase() + cadence.slice(1).toLowerCase() : '') + (day != null ? `${cadence ? ', on' : 'On'} day ${day}` : '');
+  const facts = [
+    contrib != null ? `<div><dt>Contribution</dt><dd class="tnum">${fmt$(contrib)} <span class="hint-muted">per cycle</span></dd></div>` : '',
+    cadenceStr ? `<div><dt>Cadence</dt><dd>${esc(cadenceStr)}</dd></div>` : '',
+    cnt != null && cap != null ? `<div><dt>Members</dt><dd class="tnum">${cnt} / ${cap}</dd></div>` : '',
+  ].join('');
+  content.innerHTML = `
+    <div class="disc-detail__head"><h3 id="inviteJoinTitle">${g && g.name ? esc(g.name) : 'Savings circle invite'}</h3></div>
+    <div id="inviteJoinBody">
+      <p class="disc-detail__desc">You were invited to join this savings circle. Review it before you join.</p>
+      ${g ? (facts ? `<dl class="disc-detail__facts">${facts}</dl>` : '') : `<p class="disc-detail__pos">We couldn't load this circle's details. Only join if you know and trust the person who sent you the link.</p>`}
+      <div class="disc-detail__rules"><h4>Before you join</h4><ul>
+        <li>Joining creates a recurring contribution obligation.</li>
+        <li>Once the circle starts, you can't leave it.</li>
+        <li>Invite code: <code>${esc(code)}</code></li>
+      </ul></div>
+    </div>
+    <p class="err" id="inviteJoinErr" role="alert" style="display:none"></p>
+    <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="cancelInviteJoin()">Cancel</button><button type="button" class="btn btn-primary" id="inviteJoinBtn" onclick="confirmInviteJoin(this)">Join circle</button></div>`;
+  setTimeout(() => { const f = content.querySelector('.btn-ghost'); if (f) f.focus(); }, 0);
+}
+async function confirmInviteJoin(btn) {
+  const code = _inviteDlgCode;
+  if (!code || !SolGuard.acquire('circle:join-invite')) return;   // a second click is dropped
+  const dlg = document.getElementById('inviteJoinDialog'); if (dlg) dlg.dataset.busy = '1';
+  const err = document.getElementById('inviteJoinErr'); if (err) err.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Joining…'; }
   try {
-    const g = await api('/groups/join-by-code', { method:'POST', body: JSON.stringify({ invite_code: code }) });
+    const g = await api('/groups/join-by-code', { method: 'POST', body: JSON.stringify({ invite_code: code }) });
+    if (dlg) dlg.dataset.busy = '0';
+    SolDialog.close('inviteJoinDialog');   // onClose discards the code
     if (g && g.id) showGroup(g.id);
   } catch (e) {
-    // Soft-fail: user likely needs to finish KYC + bank first. Show a banner
-    // on the dashboard with the code so they can paste it later on the
-    // Circles page's "Join with invite code" form.
-    const warn = document.createElement('div');
-    warn.className = 'card';
-    warn.style.cssText = 'max-width:none;margin-bottom:1rem;border-color:rgba(232,147,36,.3);background:rgba(232,147,36,.05)';
-    warn.innerHTML = `<div style="font-weight:600;color:var(--gold);margin-bottom:.25rem">Invite pending</div>
-      <div style="font-size:.85rem;color:var(--muted)">Couldn't auto-join (${esc((e.message || '').slice(0,80))}). Your invite code:
-      <code style="color:var(--sol-600);background:var(--surface-2);padding:.15rem .4rem;border-radius:.3rem">${esc(code)}</code>.
-      Finish verifying ID + linking a bank, then paste it into <button type="button" onclick="nav('groups')" style="background:none;border:0;padding:0;color:var(--sol-600);text-decoration:underline;cursor:pointer;font:inherit">Circles → Join with invite code</button>.</div>`;
-    document.getElementById('dashAttention')?.after(warn);
-  }
+    let msg = (e && e.message) || "We couldn't join this circle. Please try again.";
+    if (/no active bank|bank/i.test(msg)) msg = `You need a verified bank account first. Then join with code ${code} from Circles → Join with invite code.`;
+    else if (/kyc|identity|verif/i.test(msg)) msg = `Complete identity verification first. Then join with code ${code} from Circles → Join with invite code.`;
+    else if (/invite code|not found/i.test(msg)) msg = 'Invite code is invalid or expired.';
+    if (err) { err.textContent = msg; err.style.display = 'block'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Join circle'; }
+    if (dlg) dlg.dataset.busy = '0';
+  } finally { SolGuard.release('circle:join-invite'); }
+}
+function cancelInviteJoin() {
+  const dlg = document.getElementById('inviteJoinDialog');
+  if (dlg && dlg.dataset.busy === '1') return;   // a join is in flight
+  SolDialog.close('inviteJoinDialog');   // onClose discards the code
+}
+function _inviteDialogClosed() {
+  sessionStorage.removeItem('sol_pending_invite');
+  _inviteDlgCode = null;
 }
 
 // ── Onboarding checklist ──────────────────────────────────────────────────────
