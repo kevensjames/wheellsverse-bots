@@ -6,11 +6,11 @@
 // show the circle the code points to and join only when the member clicks Join;
 // Cancel (or Escape) discards the invite.
 //
-// Loads the REAL pages/dashboard.js and core/guard.js (SolGuard), and the real esc()
-// and fmt$() from core/api.js, in a vm sandbox with a recording api() stub, an
-// in-memory sessionStorage, stub DOM elements and a SolDialog stub that keeps the
-// real contract (open/close, onClose on close, Escape blocked while data-busy="1").
-// Synthetic codes and circles only. Checks:
+// Loads the REAL pages/dashboard.js, core/dialog.js (SolDialog) and core/guard.js
+// (SolGuard), and the real esc() and fmt$() from core/api.js, in a vm sandbox with a
+// recording api() stub, an in-memory sessionStorage and stub DOM elements. Escape is
+// delivered to SolDialog's own keydown listener. Synthetic codes and circles only.
+// Checks:
 //   1. a stored code opens a review dialog and sends NO join; the dialog shows what
 //      the read-only preview returns (name, contribution, cadence, members) and the
 //      obligation; the code stays stored until the member decides
@@ -24,6 +24,8 @@
 //      and is URL-encoded in the preview path
 //   6. a failed join keeps the dialog and the code, shows why, and can be retried
 //   7. no stored code: no request, no dialog
+//   8. app.html has the dialog
+//   9. the invite can be declined (Cancel or Escape) while the circle is still loading
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -32,6 +34,7 @@ import vm from 'node:vm';
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'sol', 'app');
 const DASH = readFileSync(join(APP, 'pages', 'dashboard.js'), 'utf8');
 const GUARD = readFileSync(join(APP, 'core', 'guard.js'), 'utf8');
+const DIALOG = readFileSync(join(APP, 'core', 'dialog.js'), 'utf8');
 const API_SRC = readFileSync(join(APP, 'core', 'api.js'), 'utf8');
 const pick = (re, what) => { const m = API_SRC.match(re); if (!m) throw new Error(`${what} not found in core/api.js`); return m[0]; };
 const HELPERS = pick(/^function esc\(s\)\{.*\}$/m, 'esc()') + '\n' + pick(/^function fmt\$\(c\) \{.*\}$/m, 'fmt$()');
@@ -54,34 +57,24 @@ function makeTab({ code = null, preview, joinRes } = {}) {
       elements.set(id, {
         id, innerHTML: '', textContent: '', style: {}, dataset: {}, disabled: false,
         classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) },
-        querySelector: () => null, setAttribute() {}, focus() {}, after() {},
+        querySelector: () => null, setAttribute() {}, hasAttribute: () => false, focus() {}, after() {},
       });
     }
     return elements.get(id);
   };
-  const dlg = { opts: null, opens: 0, closes: 0 };
+  const keydown = new Set();   // SolDialog's capture listener(s)
   const sandbox = {
     console, setTimeout, clearTimeout, Promise, JSON, Error, encodeURIComponent, Number, String, Array,
     me: { id: 'u-synthetic-1', email: 'member@example.invalid' },
     sessionStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     document: {
       getElementById: el, querySelector: () => null, querySelectorAll: () => [],
-      createElement: () => el('created-' + Math.random()), addEventListener() {},
+      createElement: () => el('created-' + Math.random()), activeElement: null,
+      addEventListener: (type, fn) => { if (type === 'keydown') keydown.add(fn); },
+      removeEventListener: (type, fn) => { if (type === 'keydown') keydown.delete(fn); },
     },
     matchMedia: () => ({ matches: false }), requestAnimationFrame: () => 0, cancelAnimationFrame() {},
     nav() {}, loadDashboard() {}, showGroup: id => shown.push(id),
-    SolDialog: {
-      open(d, opts = {}) {
-        const e = typeof d === 'string' ? el(d) : d;
-        e.dataset.busy = '0'; e.classList.add('is-open'); dlg.opts = opts; dlg.opens++;
-      },
-      close(d) {
-        const e = typeof d === 'string' ? el(d) : d;
-        e.classList.remove('is-open'); dlg.closes++;
-        const o = dlg.opts; dlg.opts = null;
-        if (o && typeof o.onClose === 'function') o.onClose(e);
-      },
-    },
     api: async (path, opts = {}) => {
       const method = (opts.method || 'GET').toUpperCase();
       calls.push({ path, method, body: opts.body === undefined ? undefined : JSON.parse(opts.body) });
@@ -99,17 +92,18 @@ function makeTab({ code = null, preview, joinRes } = {}) {
   sandbox.window = sandbox; sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(HELPERS, sandbox);
+  vm.runInContext(DIALOG, sandbox);
   vm.runInContext(GUARD, sandbox);
   vm.runInContext(DASH, sandbox);
   const V = expr => vm.runInContext(expr, sandbox);
   const has = name => V(`typeof ${name} === 'function'`);
   return {
-    V, has, calls, shown, store, dlg, el,
+    V, has, calls, shown, store, el,
     joins: () => calls.filter(c => c.method === 'POST' && c.path === '/groups/join-by-code'),
     isOpen: () => el('inviteJoinDialog').classList.contains('is-open'),
     html: () => el('inviteJoinContent').innerHTML,
-    // Escape as the real SolDialog handles it: closes unless the dialog is busy.
-    escape() { const d = el('inviteJoinDialog'); if (d.classList.contains('is-open') && d.dataset.busy !== '1') sandbox.SolDialog.close(d); },
+    // Escape, delivered to the real SolDialog keydown listener.
+    escape() { for (const fn of [...keydown]) fn({ key: 'Escape', shiftKey: false, preventDefault() {} }); },
     // Runs expr and lets pending work settle, without waiting on a request that never
     // answers (a held join). A rejection is reported as a failure.
     async run(expr) {
@@ -250,6 +244,31 @@ console.log('\n[7] no stored code: nothing happens');
 
 console.log('\n[8] app.html has the invite dialog');
 ok(/id="inviteJoinDialog"[^>]*role="dialog"/.test(APP_HTML) && APP_HTML.includes('id="inviteJoinContent"'), 'app.html declares #inviteJoinDialog with #inviteJoinContent');
+
+console.log('\n[9] the invite can be declined while the circle is still loading');
+{
+  let release;
+  const t = makeTab({ code: CODE, preview: () => new Promise(r => { release = () => r(PREVIEW); }) });
+  await t.run('consumePendingInvite()');
+  ok(t.isOpen(), 'the dialog is open while the circle loads');
+  const handlers = [...t.html().matchAll(/on\w+="([^"]*)"/g)].map(m => m[1]);
+  ok(handlers.includes('cancelInviteJoin()'), `a Cancel button is shown while loading (saw handlers ${JSON.stringify(handlers)})`);
+  ok(!handlers.some(x => /confirmInviteJoin/.test(x)), 'no Join button before the circle is shown');
+  await t.run('cancelInviteJoin()');
+  ok(!t.isOpen() && !t.store.has('sol_pending_invite') && t.joins().length === 0, 'Cancel while loading closes the dialog, discards the code and sends no join');
+  if (release) release();
+  await settle();
+  ok(!t.isOpen() && !/confirmInviteJoin/.test(t.html()) && t.joins().length === 0, 'the preview that answers later neither reopens the dialog nor offers Join');
+
+  let release2;
+  const e = makeTab({ code: CODE, preview: () => new Promise(r => { release2 = () => r(PREVIEW); }) });
+  await e.run('consumePendingInvite()');
+  e.escape(); await settle();
+  ok(!e.isOpen() && !e.store.has('sol_pending_invite'), 'Escape while loading closes the dialog and discards the code');
+  if (release2) release2();
+  await settle();
+  ok(!e.isOpen() && e.joins().length === 0, 'the preview that answers later changes nothing');
+}
 
 console.log(`\ninvite consent: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
