@@ -319,7 +319,8 @@ async function confirmInviteJoin(btn) {
   try {
     const g = await api('/groups/join-by-code', { method: 'POST', body: JSON.stringify({ invite_code: code }) });
     if (dlg) dlg.dataset.busy = '0';
-    SolDialog.close('inviteJoinDialog');   // onClose discards the code
+    SolDialog.close('inviteJoinDialog');
+    _inviteDialogClosed();   // discard here too: onClose is skipped if another dialog took over SolDialog
     if (g && g.id) showGroup(g.id);
   } catch (e) {
     let msg = (e && e.message) || "We couldn't join this circle. Please try again.";
@@ -334,7 +335,8 @@ async function confirmInviteJoin(btn) {
 function cancelInviteJoin() {
   const dlg = document.getElementById('inviteJoinDialog');
   if (dlg && dlg.dataset.busy === '1') return;   // a join is in flight
-  SolDialog.close('inviteJoinDialog');   // onClose discards the code
+  SolDialog.close('inviteJoinDialog');
+  _inviteDialogClosed();   // discard here too: onClose is skipped if another dialog took over SolDialog
 }
 function _inviteDialogClosed() {
   sessionStorage.removeItem('sol_pending_invite');
