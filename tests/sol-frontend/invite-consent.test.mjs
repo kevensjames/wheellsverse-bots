@@ -26,6 +26,8 @@
 //   7. no stored code: no request, no dialog
 //   8. app.html has the dialog
 //   9. the invite can be declined (Cancel or Escape) while the circle is still loading
+//  10. Cancel and Join discard the code even when another dialog has taken over
+//      SolDialog (SolDialog.close then does not run the invite dialog's onClose)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -268,6 +270,29 @@ console.log('\n[9] the invite can be declined while the circle is still loading'
   if (release2) release2();
   await settle();
   ok(!e.isOpen() && e.joins().length === 0, 'the preview that answers later changes nothing');
+}
+
+console.log('\n[10] Cancel and Join discard the invite even when another dialog opened later');
+{
+  // SolDialog tracks one dialog at a time; closing one it no longer tracks skips
+  // that dialog's onClose. Discarding the code must not depend on it.
+  const other = `SolDialog.open('moreSheet', { openClass: 'open', ariaHidden: true, initialFocus: false })`;
+  const t = makeTab({ code: CODE, preview: () => PREVIEW });
+  await t.run('consumePendingInvite()');
+  t.V(other);
+  await t.run('cancelInviteJoin()');
+  ok(!t.isOpen(), 'Cancel closes the invite dialog');
+  ok(!t.store.has('sol_pending_invite'), 'Cancel discards the code');
+  ok(t.joins().length === 0, 'Cancel sends no join');
+  await t.run('consumePendingInvite()');
+  ok(!t.isOpen() && t.calls.length === 1, 'nothing asks again afterwards');
+
+  const j = makeTab({ code: CODE, preview: () => PREVIEW });
+  await j.run('consumePendingInvite()');
+  j.V(other);
+  await j.run('confirmInviteJoin(document.getElementById("inviteJoinBtn"))');
+  ok(j.joins().length === 1 && !j.isOpen(), 'Join sends one join and closes the dialog');
+  ok(!j.store.has('sol_pending_invite'), 'the code is discarded after the join');
 }
 
 console.log(`\ninvite consent: ${pass} passed, ${fail} failed`);
