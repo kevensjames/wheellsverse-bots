@@ -269,7 +269,10 @@ async function consumePendingInvite() {
   const content = document.getElementById('inviteJoinContent');
   if (!dlg || !content) return;
   _inviteDlgCode = code;
-  content.innerHTML = '<h3 id="inviteJoinTitle">Savings circle invite</h3><div class="spinner"></div>';
+  // Cancel is offered while loading too: this dialog opens by itself, and a slow
+  // preview must not leave a member without a way to say no (no Escape on phones).
+  content.innerHTML = '<h3 id="inviteJoinTitle">Savings circle invite</h3><div class="spinner"></div>'
+    + '<div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="cancelInviteJoin()">Cancel</button></div>';
   SolDialog.open(dlg, { initialFocus: false, onClose: _inviteDialogClosed });
   const modal = dlg.querySelector('.modal'); if (modal) { modal.setAttribute('tabindex', '-1'); modal.focus(); }
   // Read-only preview of the circle. If it cannot be loaded, the dialog says so;
