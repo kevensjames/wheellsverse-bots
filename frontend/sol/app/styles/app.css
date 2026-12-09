@@ -685,3 +685,21 @@ td{padding:.75rem 1rem;border-top:1px solid var(--line)}
 .admin-fld--check{display:flex;align-items:center;gap:.5rem}
 .admin-fld--check input{width:auto}
 .admin-fld--check>span{margin:0;font-size:.85rem;color:var(--ink-900)}
+
+/* ── Records (record-only circles; pages/records.js) ───────────────────────── */
+.rec-notice{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--brand-500, #2f6fed);border-radius:var(--r-lg);padding:.75rem 1rem;margin:0 0 1rem;font-size:.9rem}
+.rec-circle{font-size:1.1rem;margin:.25rem 0}
+.rec-you{margin:0 0 1rem}
+.rec-label{display:flex;flex-direction:column;gap:.25rem;font-size:.85rem;margin:.5rem 0}
+.rec-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.rec-report,.rec-coorg{margin-bottom:1rem}
+.rec-entries{display:flex;flex-direction:column;gap:.75rem;max-width:640px}
+.rec-entry{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:.75rem 1rem;box-shadow:var(--shadow-1)}
+.rec-entry__head{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.rec-entry__who{font-weight:600}
+.rec-entry__amt{font-variant-numeric:tabular-nums}
+.rec-entry__actions,.rec-correct{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem;margin-top:.5rem}
+.rec-entry__actions .btn{min-height:44px}
+.rec-history{margin-top:.5rem;font-size:.85rem}
+.rec-history ol{margin:.5rem 0 0 1.25rem;padding:0}
+.rec-history li{margin:.15rem 0}

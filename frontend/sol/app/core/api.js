@@ -70,6 +70,7 @@ async function api(path, opts = {}) {
   if (!r.ok) {
     const err = new Error(formatApiError(d, r.statusText));
     err.status = r.status;
+    err.detail = d && d.detail;   // e.g. {error, message}: pages that map codes to words read it
     throw err;
   }
   return d;
@@ -335,7 +336,7 @@ function formatApiError(d, fallback) {
       return field ? `${field}: ${msg}` : msg;
     }).join('; ');
   }
-  return d.detail.msg || JSON.stringify(d.detail);
+  return d.detail.msg || d.detail.message || JSON.stringify(d.detail);
 }
 
 // Canonical status chip — the ONE way to render a backend lifecycle enum as a
