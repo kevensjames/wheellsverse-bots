@@ -144,10 +144,14 @@ ok(r.status === 409 && r.body.detail.error === 'already_disputed', 'second dispu
 r = await page.call('POST', R(`/${own.body.id}/corrections`), { previous_id: own.body.id, amount_cents: 4500, request_key: key() });
 ok(r.status === 403 && r.body.detail.error === 'organizer_required', 'member cannot correct');
 
-// Organizer corrects; cannot confirm the correction they made.
-as(S, 'organizer'); page = boot(html, S);
+// A disputed amount cannot be confirmed (the co-organizer did not record it; the
+// organizer would get cannot_confirm_own_record first, as from the API).
+as(S, 'co_organizer'); page = boot(html, S);
 r = await page.call('POST', R(`/${own.body.id}/confirm`), { request_key: key() });
 ok(r.status === 409 && r.body.detail.error === 'record_disputed', 'a disputed amount cannot be confirmed');
+
+// Organizer corrects; cannot confirm the correction they made.
+as(S, 'organizer'); page = boot(html, S);
 const fix = await page.call('POST', R(`/${own.body.id}/corrections`), { previous_id: own.body.id, amount_cents: 4500, request_key: key() });
 ok(fix.status === 201 && fix.body.kind === 'CORRECTION' && fix.body.revision === 2, 'organizer corrects (revision 2)');
 r = await page.call('POST', R(`/${own.body.id}/confirm`), { revision_id: fix.body.id, request_key: key() });

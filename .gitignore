@@ -243,3 +243,4 @@ data/launches/portfolio/leadgen/
 # Embeds the internal API route map (fine locally, recon material if served), so
 # never commit it. Regenerate on demand; the generator is the committed artifact.
 frontend/sol/boot-test.html
+frontend/sol/boot-test-records.html
