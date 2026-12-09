@@ -699,6 +699,7 @@ td{padding:.75rem 1rem;border-top:1px solid var(--line)}
 .rec-entry__who{font-weight:600}
 .rec-entry__amt{font-variant-numeric:tabular-nums}
 .rec-entry__actions,.rec-correct{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem;margin-top:.5rem}
+.rec-correct[hidden],.rec-notice[hidden]{display:none}   /* keep the hidden attribute stronger than display:flex */
 .rec-entry__actions .btn{min-height:44px}
 .rec-history{margin-top:.5rem;font-size:.85rem}
 .rec-history ol{margin:.5rem 0 0 1.25rem;padding:0}
