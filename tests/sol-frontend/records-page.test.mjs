@@ -154,6 +154,50 @@ const k = run('recNewKey()');
 ok(/^[A-Za-z0-9_-]{1,64}$/.test(k), 'request key matches the API shape: ' + k);
 ok(run('recNewKey()') !== k, 'request keys differ per submission');
 
+// ── A record nobody here may confirm: still needs independent confirmation ──
+// Round 2 owner case: Cora (co-organizer) reports her own payment, Ana disputes
+// it, Olive (organizer) corrects it. Cora is its subject and recorder, Olive made
+// the correction, so neither may confirm it and a member never confirms. The page
+// says it still needs independent confirmation; it invents no other confirmer.
+const sub = (e, subject, root) => ({ ...e, subject_id: subject, root_id: root });
+const coOwnHistory = [
+  sub(ev('k1', 'REPORT', COR, 6000), COR, 'k1'),
+  sub(ev('k22', 'DISPUTE', ANA, 6000, { target_id: 'k1' }), COR, 'k1'),
+  sub(ev('k333', 'CORRECTION', OLIVE, 5500, { previous_id: 'k1', revision: 2 }), COR, 'k1'),
+];
+const coOwn = { root_id: 'k1', subject_id: COR, state: 'SELF_REPORTED', revision_id: 'k333', revision: 2,
+  amount_cents: 5500, events: coOwnHistory };
+const oliveOwn = { root_id: 'k5', subject_id: OLIVE, state: 'SELF_REPORTED', revision_id: 'k5', revision: 1,
+  amount_cents: 2000, events: [sub(ev('k5', 'REPORT', OLIVE, 2000), OLIVE, 'k5')] };
+const forAna = { root_id: 'k6', subject_id: ANA, state: 'SELF_REPORTED', revision_id: 'k6', revision: 1,
+  amount_cents: 1000, events: [sub(ev('k6', 'REPORT', OLIVE, 1000), ANA, 'k6')] };
+const hasNeeds = run('typeof recNeedsIndependent') === 'function';
+ok(hasNeeds, 'records.js defines recNeedsIndependent(entry, book)');
+const needs = (entry, extra = {}) => (hasNeeds ? call('recNeedsIndependent', entry, book('MEMBER', extra)) : undefined);
+ok(needs(coOwn) === true, "co-organizer's own report corrected by the organizer: no confirmer left");
+ok(needs(oliveOwn, { co_organizer_id: null }) === true, "organizer's own report, no co-organizer: no confirmer left");
+ok(needs(forAna, { co_organizer_id: null }) === true, "organizer recorded a member's payment, no co-organizer: no confirmer left");
+ok(needs(oliveOwn) === false, "organizer's own report with a co-organizer: the co-organizer can confirm");
+ok(needs(forAna) === false, "organizer recorded a member's payment with a co-organizer: the co-organizer can confirm");
+ok(needs(book('MEMBER').entries[1]) === false, "a member's own report: the organizer or co-organizer can confirm");
+ok(needs({ ...coOwn, state: 'DISPUTED' }) === false, 'a disputed amount needs a correction first, not this note');
+ok(needs({ ...coOwn, state: 'CONFIRMED' }) === false, 'a confirmed amount needs nothing');
+for (const role of ['ORGANIZER', 'CO_ORGANIZER', 'MEMBER']) {
+  const html = call('recRenderBook', book(role, { entries: [coOwn] }));
+  const words = html.replace(/<[^>]+>/g, ' ');
+  ok(/data-rec-needs-independent/.test(html) && /still needs independent confirmation/i.test(words),
+    `${role}: the entry says it still needs independent confirmation`);
+  ok((html.match(/<li data-kind=/g) || []).length === 3, `${role}: all three history lines are shown`);
+  ok(/Cora reported \$60\.00/.test(words) && /disputed \$60\.00/.test(words) && /Olive corrected it to \$55\.00/.test(words),
+    `${role}: original, dispute and correction each name actor and amount`);
+  ok(/Self-reported/.test(words) && /\$55\.00/.test(words), `${role}: the entry stays self-reported at the corrected amount`);
+  ok(!forbidden.test(words), `${role}: no money-movement wording`);
+}
+ok(!/data-rec-needs-independent/.test(orgHtml) && !/data-rec-needs-independent/.test(memHtml),
+  'the note is not shown on records someone can still confirm');
+ok(same(Object.keys(run('REC_STR.role')), ['ORGANIZER', 'CO_ORGANIZER', 'MEMBER', 'FORMER_MEMBER']),
+  'no new role (no reviewer) is added to the page');
+
 // ── Strings ──────────────────────────────────────────────────────────────────
 const src = read('app/pages/records.js');
 ok(/Kreyol|Kreyòl/.test(src) && /French/.test(src) && /review/i.test(src), 'records.js notes that Kreyol/French copy needs fluent review before publishing');
