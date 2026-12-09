@@ -12,6 +12,9 @@
 //   organizer or co-organizer only, never your own, dispute, correct, replay);
 // - three synthetic personas (organizer, member, co-organizer), /auth/me follows
 //   the fixture-only persona switch, and records survive the reload it does;
+// - a co-organizer's own report corrected by the organizer: neither may confirm,
+//   a member never confirms, the full history stays, and the real records page
+//   (rendered here from the fixture's book) says it needs independent confirmation;
 // - the persona switch is phone-sized (44px targets) and labelled test-only;
 // - every test server in this folder binds 127.0.0.1.
 import { readFileSync, unlinkSync, existsSync } from 'node:fs';
@@ -179,6 +182,53 @@ const times = entry ? entry.events.map(e => e.recorded_at) : [];
 ok(times.length === 4 && times.every((t, i) => !i || t > times[i - 1]), 'every step keeps its time, in order');
 ok(entry && entry.events[0].amount_cents === 5000, 'the original amount is unchanged');
 ok(!JSON.stringify(book.body).includes('@'), 'the book carries no e-mail addresses');
+
+// Round 2 owner case: the co-organizer's own report, corrected by the organizer.
+// Cora reports, Ana disputes, Olive corrects. Neither Cora (subject and recorder)
+// nor Olive (made the correction) may confirm; Ana is no confirmer. Nobody else is.
+r = await page.call('POST', R('/reports'), { amount_cents: 6000, request_key: key() });
+ok(r.status === 201 && r.body.subject_id === PERSONAS.co_organizer.id, 'co-organizer reports her own payment');
+const coRep = r.body;
+r = await page.call('POST', R(`/${coRep.id}/confirm`), { request_key: key() });
+ok(r.status === 403 && r.body.detail.error === 'cannot_confirm_own_record', 'co-organizer cannot confirm her own report');
+as(S, 'member'); page = boot(html, S);
+r = await page.call('POST', R(`/${coRep.id}/dispute`), { request_key: key() });
+ok(r.status === 201 && r.body.kind === 'DISPUTE', 'member disputes the co-organizer\'s amount');
+as(S, 'organizer'); page = boot(html, S);
+const coFix = await page.call('POST', R(`/${coRep.id}/corrections`), { previous_id: coRep.id, amount_cents: 5500, request_key: key() });
+ok(coFix.status === 201 && coFix.body.kind === 'CORRECTION', 'organizer corrects it to 55.00');
+r = await page.call('POST', R(`/${coRep.id}/confirm`), { revision_id: coFix.body.id, request_key: key() });
+ok(r.status === 403 && r.body.detail.error === 'cannot_confirm_own_record', 'organizer cannot confirm the correction she made');
+as(S, 'co_organizer'); page = boot(html, S);
+r = await page.call('POST', R(`/${coRep.id}/confirm`), { revision_id: coFix.body.id, request_key: key() });
+ok(r.status === 403 && r.body.detail.error === 'cannot_confirm_own_record', 'co-organizer still cannot confirm (she is its subject and recorder)');
+as(S, 'member'); page = boot(html, S);
+r = await page.call('POST', R(`/${coRep.id}/confirm`), { revision_id: coFix.body.id, request_key: key() });
+ok(r.status === 403 && r.body.detail.error === 'confirmer_required', 'a member is no confirmer');
+
+// The real records page, fed each persona's book from the fixture.
+const solFile = (p) => readFileSync(join(HERE, '..', '..', 'frontend', 'sol', p), 'utf8');
+const apiSrc = solFile('app/core/api.js');
+const helper = (name) => apiSrc.match(new RegExp('^function ' + name.replace('$', '\\$') + '\\(.*$', 'm'))[0];
+const pageBox = {};
+vm.createContext(pageBox);
+vm.runInContext(helper('esc') + '\n' + helper('fmt$') + '\n' + solFile('app/pages/records.js'), pageBox);
+for (const persona of ['organizer', 'co_organizer', 'member']) {
+  as(S, persona); page = boot(html, S);
+  const b = (await page.call('GET', R())).body;
+  const e = b.entries.find(x => x.root_id === coRep.id);
+  ok(e && e.state === 'SELF_REPORTED' && e.amount_cents === 5500 && e.revision_id === coFix.body.id,
+    `${persona}: entry stays SELF_REPORTED at 55.00`);
+  ok(e && e.events.map(x => x.kind).join(',') === 'REPORT,DISPUTE,CORRECTION', `${persona}: full history kept in order`);
+  ok(e && e.events.map(x => x.actor_id).join(',') === [PERSONAS.co_organizer.id, PERSONAS.member.id, PERSONAS.organizer.id].join(','),
+    `${persona}: every step keeps its actor`);
+  ok(e && e.events[0].amount_cents === 6000, `${persona}: the original amount is unchanged`);
+  pageBox.__args = [e, b];
+  ok(vm.runInContext('recNeedsIndependent(...__args)', pageBox) === true, `${persona}: the page finds no independent confirmer`);
+  pageBox.__args = [b];
+  const words = vm.runInContext('recRenderBook(...__args)', pageBox).replace(/<[^>]+>/g, ' ');
+  ok(/still needs independent confirmation/i.test(words), `${persona}: the page says it still needs independent confirmation`);
+}
 
 // Reset button clears fixture state only.
 S.removeItem('sol_fixture_records'); page = boot(html, S);

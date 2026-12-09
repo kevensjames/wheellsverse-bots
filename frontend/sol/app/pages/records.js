@@ -37,6 +37,7 @@ const REC_STR = {
   confirmed: 'Confirmed.', disputed: 'Dispute recorded.', corrected: 'Correction saved.',
   history: 'History',
   confirmHint: 'Only the organizer or the co-organizer can confirm.',
+  needsIndependent: 'Still needs independent confirmation. Everyone who can confirm records in this circle recorded this amount or is the person it is about. It stays self-reported.',
   state: { SELF_REPORTED: 'Self-reported', CONFIRMED: 'Confirmed', DISPUTED: 'Disputed' },
   role: { ORGANIZER: 'organizer', CO_ORGANIZER: 'co-organizer', MEMBER: 'member', FORMER_MEMBER: 'former member' },
   coTitle: 'Co-organizer',
@@ -116,6 +117,20 @@ function recActions(entry, viewer) {
   };
 }
 
+// True when no confirmer is independent of the entry's current amount: the
+// organizer and the co-organizer (when there is one) each recorded an amount of
+// it (report or correction) or are the person it is about. The server applies the
+// same rule; this only explains why nobody can confirm. No other role is invented.
+function recNeedsIndependent(entry, book) {
+  if (!entry || !book || entry.state !== 'SELF_REPORTED') return false;
+  const excluded = new Set([entry.subject_id]);
+  for (const e of entry.events || []) {
+    if (e.kind === 'REPORT' || e.kind === 'CORRECTION') excluded.add(e.actor_id);
+  }
+  const confirmers = [book.organizer_id, book.co_organizer_id].filter(Boolean);
+  return confirmers.every(id => excluded.has(id));
+}
+
 function _recPerson(book, uid) {
   const p = (book && book.people || []).find(x => x.user_id === uid);
   return p ? p.display_name : 'Member';
@@ -168,6 +183,7 @@ function _recEntryHtml(entry, book) {
       <span class="rec-entry__amt">${esc(fmt$(entry.amount_cents))}</span>
       ${_recChip(entry.state)}
     </div>
+    ${recNeedsIndependent(entry, book) ? `<p class="hint-muted rec-needs" role="note" data-rec-needs-independent>${esc(REC_STR.needsIndependent)}</p>` : ''}
     ${actions ? `<div class="rec-entry__actions">${actions}</div>` : ''}
     ${a.correct ? `<div class="rec-correct" data-rec-correct="${esc(entry.root_id)}" hidden>
       <label class="rec-label">${esc(REC_STR.newAmount)}
