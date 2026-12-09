@@ -98,7 +98,6 @@ tr:hover td{background:var(--surface-2)}
         <input type="password" id="aPassword" placeholder="••••••••" style="padding-right:3rem" autocomplete="new-password" autocapitalize="off" spellcheck="false">
         <button type="button" id="pwToggle" onclick="togglePw()" style="position:absolute;right:.5rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:.75rem;cursor:pointer;padding:.25rem .5rem">show</button>
       </div>
-      <div id="pwMeta" style="font-size:.65rem;color:var(--muted);margin-top:.3rem"></div>
     </div>
     <p style="font-size:.75rem;color:var(--muted);margin-bottom:.75rem" id="loginHint"></p>
     <button class="btn btn-primary" style="width:100%;justify-content:center;padding:.7rem" id="loginBtn" onclick="adminLogin()">Sign in</button>
@@ -440,9 +439,9 @@ async function adminLogin() {
       return;
     }
     if (!r.ok) {
-      // Show real diagnostic info so we can see what's actually failing
+      // Show the status and the server's reason (never anything about the password)
       const detail = typeof d.detail === 'string' ? d.detail : (r.statusText || 'Unknown error');
-      throw new Error(`[${r.status}] ${detail} (pw length: ${password.length})`);
+      throw new Error(`[${r.status}] ${detail}`);
     }
     const chk = await fetch(API + '/admin/reconcile', {
       headers:{'Authorization':'Bearer ' + d.access_token}
@@ -490,13 +489,7 @@ async function adminLoginTotp() {
   btn.disabled = false; btn.textContent = 'Verify code';
 }
 
-// Live password-length indicator so user can see autofill overwrites
 document.addEventListener('DOMContentLoaded', () => {
-  const pw = document.getElementById('aPassword');
-  const meta = document.getElementById('pwMeta');
-  const update = () => { if (meta) meta.textContent = pw.value ? `${pw.value.length} chars typed` : ''; };
-  pw.addEventListener('input', update);
-  pw.addEventListener('change', update);
   // Submit on Enter from either field
   ['aEmail','aPassword'].forEach(id => {
     document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });

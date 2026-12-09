@@ -92,5 +92,59 @@ for (const rel of order) {
 }
 if (!deletes) ok('stored member tokens are deleted only by logout() and when a sign-in replaces them');
 
+// 6. Security headers for the Sol pages (frontend/_headers, Cloudflare Pages syntax).
+// Pages applies every rule whose pattern matches the request path (a splat `*` matches
+// greedily) and joins a header set by two rules with ", ", so each header must come
+// from exactly one rule. /sol (the sign-in page, a 200 rewrite) and /sol/* are both
+// covered; the headers stay off the rest of the site.
+console.log('\n[5] Sol security headers (frontend/_headers)');
+const headersSrc = readFileSync(join(APP, '..', '..', '_headers'), 'utf8');
+const rules = [];
+for (const raw of headersSrc.split('\n')) {
+  const line = raw.replace(/\s+$/, '');
+  if (!line || line.trimStart().startsWith('#')) continue;
+  if (!/^\s/.test(line)) { rules.push({ pattern: line.trim(), headers: [] }); continue; }
+  const i = line.indexOf(':');
+  if (rules.length && i > 0) rules[rules.length - 1].headers.push([line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim()]);
+}
+const toRe = p => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/:[A-Za-z]\w*/g, '[^/]+') + '$');
+const headersFor = path => {
+  const out = {};
+  for (const r of rules) if (toRe(r.pattern).test(path)) for (const [k, v] of r.headers) out[k] = k in out ? out[k] + ', ' + v : v;
+  return out;
+};
+const solPaths = ['/sol', '/sol/', '/sol/index.html', '/sol/app', '/sol/app.html', '/sol/admin', '/sol/admin.html', '/sol/app/core/api.js', '/sol/sol-design-system.css'];
+const csp = ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"];
+let hdrFails = 0;
+const hfail = m => { hdrFails++; fail(m); };
+for (const p of solPaths) {
+  const h = headersFor(p);
+  const policy = (h['content-security-policy'] || '').split(';').map(s => s.trim()).filter(Boolean);
+  if (h['x-frame-options'] !== 'DENY') hfail(`${p}: X-Frame-Options must be exactly DENY (got ${JSON.stringify(h['x-frame-options'])})`);
+  for (const d of csp) if (!policy.includes(d)) hfail(`${p}: Content-Security-Policy must include ${d} (got ${JSON.stringify(h['content-security-policy'])})`);
+  if (policy.length !== csp.length) hfail(`${p}: Content-Security-Policy must be exactly ${csp.join('; ')} (got ${JSON.stringify(h['content-security-policy'])})`);
+  if (h['x-content-type-options'] !== 'nosniff') hfail(`${p}: X-Content-Type-Options must be exactly nosniff (got ${JSON.stringify(h['x-content-type-options'])})`);
+  if (h['referrer-policy'] !== 'strict-origin-when-cross-origin') hfail(`${p}: Referrer-Policy must be strict-origin-when-cross-origin (got ${JSON.stringify(h['referrer-policy'])})`);
+  if (h['permissions-policy'] !== 'camera=(), microphone=(), geolocation=()') hfail(`${p}: Permissions-Policy must be camera=(), microphone=(), geolocation=() (got ${JSON.stringify(h['permissions-policy'])})`);
+  // No includeSubDomains or preload: those reach other hosts and are hard to undo.
+  if (h['strict-transport-security'] !== 'max-age=31536000') hfail(`${p}: Strict-Transport-Security must be exactly max-age=31536000 (got ${JSON.stringify(h['strict-transport-security'])})`);
+}
+if (!hdrFails) ok(`each Sol path gets every security header exactly once (${solPaths.join(', ')})`);
+// The existing cache rule for the app modules is unchanged (not joined with another value).
+const cc = headersFor('/sol/app/core/api.js')['cache-control'];
+if (cc !== 'public, max-age=0, must-revalidate') fail(`/sol/app/* Cache-Control changed (got ${JSON.stringify(cc)})`);
+else ok('/sol/app/* keeps its single Cache-Control value');
+// Scoped to Sol: other pages on the shared origin do not get them.
+const leaked = ['/index.html', '/chat.html', '/admin/index.html', '/solar.html'].filter(p => { const h = headersFor(p); return h['x-frame-options'] || h['content-security-policy'] || h['strict-transport-security']; });
+if (leaked.length) fail(`Sol security headers also apply outside /sol: ${leaked.join(', ')}`);
+else ok('the headers apply only to /sol and /sol/*');
+// frame-ancestors 'none' and DENY are safe only while no page of the site frames Sol.
+const FRONTEND = join(APP, '..', '..');
+let framers = '';
+try { framers = execFileSync('grep', ['-rlE', '--include=*.html', '--include=*.js', '<iframe[^>]+src=["\'][^"\']*/sol', FRONTEND], { encoding: 'utf8' }).trim(); }
+catch (e) { if (e.status !== 1) throw e; }   // grep exits 1 when nothing matches
+if (framers) fail(`a page frames /sol, which the headers would block: ${framers}`);
+else ok('no page of the site frames /sol');
+
 console.log(`\n${fails ? '✗ ' + fails + ' FAILURE(S)' : '✓ all static checks passed'}`);
 process.exit(fails ? 1 : 0);

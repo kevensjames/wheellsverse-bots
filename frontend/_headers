@@ -11,3 +11,25 @@
 # Split JS/CSS modules — always revalidate after deploy (same policy as *.html)
 /sol/app/*
   Cache-Control: public, max-age=0, must-revalidate
+
+# Sol (sign-in page, member app, admin portal): no framing, no plugins, no <base>
+# or cross-origin form posts, no MIME sniffing. /sol (a 200 rewrite) and /sol/* are
+# separate rules that never match the same path, so no header is set twice (Pages
+# joins a header from two rules with ", "). HSTS without includeSubDomains/preload.
+# Follow-up: script-src / connect-src need an inventory of inline scripts, inline
+# handlers and API hosts first.
+/sol
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+
+/sol/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000

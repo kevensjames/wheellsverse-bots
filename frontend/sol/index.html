@@ -322,7 +322,7 @@ async function apiPost(path, body) {
 }
 
 // If the landing URL has ?invite=XYZ, persist it through signup/login so the
-// app page can auto-join the user to the circle after they're authenticated.
+// app page can show the circle and ask before joining (it never joins by itself).
 const _inviteFromUrl = new URLSearchParams(window.location.search).get('invite');
 if (_inviteFromUrl) {
   sessionStorage.setItem('sol_pending_invite', _inviteFromUrl);
