@@ -6,6 +6,7 @@
 // see docs/sol/PHASE3_API_CONTRACT.md.
 window.SOL_FEATURES = {
   catalog: false,   // Phase 3 — Circle Catalog browse (mock-backed; backend is a separate repo)
+  record_only: false,   // Record-only circles: members pay outside MYSOL, MYSOL keeps records (pages/records.js)
 };
 
 // Reveal flag-gated UI: any element with data-feature="X" is shown iff
