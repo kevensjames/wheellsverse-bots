@@ -26,11 +26,40 @@ function bankMask(a) { const l4 = (a && typeof a.account_last4 === 'string' && /
 // Announce into a persistent page-level live region that survives loadBank()'s re-render.
 function bankAnnounce(msg) { const el = document.getElementById('bankLiveStatus'); if (el) { el.textContent = ''; el.textContent = msg; } }
 
-let bankState = { accounts: [], ok: false, me: null, meOk: false };
+// `refs` maps an opaque per-render index → bank account id. Account ids never go
+// into markup (no inline onclick args, no data-*/id attributes); the DOM only
+// carries data-bank-ref="N", resolved here by one delegated listener on #bankList.
+let bankState = { accounts: [], ok: false, me: null, meOk: false, refs: [] };
+
+function bankRef(a) { bankState.refs.push(String((a && a.id) || '')); return bankState.refs.length - 1; }
+function bankIdForRef(el) {
+  const n = Number(el && el.getAttribute('data-bank-ref'));
+  return (Number.isInteger(n) && n >= 0 && n < bankState.refs.length) ? (bankState.refs[n] || null) : null;
+}
+function bindBankList(list) {
+  if (list.dataset.bankBound) return;
+  list.dataset.bankBound = '1';
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-bank-action]');
+    if (!btn || !list.contains(btn)) return;
+    const id = bankIdForRef(btn); if (!id) return;
+    const action = btn.getAttribute('data-bank-action');
+    if (action === 'primary') setPrimary(id);
+    else if (action === 'remove') openRemoveDialog(id);
+  });
+  list.addEventListener('submit', (e) => {
+    const form = e.target.closest('form[data-bank-ref]');
+    if (!form || !list.contains(form)) return;
+    const id = bankIdForRef(form);
+    if (!id) { e.preventDefault(); return; }
+    handleVerifyMicro(e, id);
+  });
+}
 
 async function loadBank() {
   const list = document.getElementById('bankList');
   if (!list) return;
+  bindBankList(list);
   list.innerHTML = '<div class="spinner"></div>';
   const [accRes, meRes] = await Promise.allSettled([ api('/bank/list'), api('/auth/me') ]);
   bankState.ok = accRes.status === 'fulfilled' && Array.isArray(accRes.value);
@@ -50,6 +79,7 @@ async function loadBank() {
       <p class="hint-muted">Link a US checking or savings account to make contributions and receive payouts.</p>
       <button type="button" class="btn btn-primary btn--sm" onclick="openBankAdd()">Connect a bank account</button></div>`;
   } else {
+    bankState.refs = [];
     list.innerHTML = bankState.accounts.map(bankCard).join('');
   }
   renderBankSummary();
@@ -63,7 +93,7 @@ function bankCard(a) {
   const inst = esc((a && a.institution_name) || 'Bank account');
   const type = (a && a.account_type) ? esc(String(a.account_type)) : 'Account';
   const primary = !!(a && a.is_primary === true);
-  const id = esc(String((a && a.id) || ''));
+  const ref = bankRef(a);   // opaque index only — the account id stays in bankState.refs
   const linked = bankDate(a && a.created_at);
   return `<div class="bank-acct${primary ? ' bank-acct--primary' : ''}">
     <div class="bank-acct__head">
@@ -78,24 +108,26 @@ function bankCard(a) {
     <div class="bank-acct__actions">
       <div class="bank-acct__actions-l">${primary
         ? '<span class="bank-acct__contrib">Contribution account</span>'
-        : (st.key === 'VERIFIED' ? `<button type="button" class="btn btn-ghost btn--sm" onclick="setPrimary('${id}')">Use as primary</button>` : '')}</div>
-      <button type="button" class="btn btn-ghost btn--sm bank-acct__remove" aria-label="Remove ${inst}, ${masked}" onclick="openRemoveDialog('${id}')">Remove</button>
+        : (st.key === 'VERIFIED' ? `<button type="button" class="btn btn-ghost btn--sm" data-bank-action="primary" data-bank-ref="${ref}">Use as primary</button>` : '')}</div>
+      <button type="button" class="btn btn-ghost btn--sm bank-acct__remove" data-bank-action="remove" data-bank-ref="${ref}" aria-label="Remove ${inst}, ${masked}">Remove</button>
     </div>
-    ${st.key === 'PENDING' ? microDepositForm(id) : ''}
+    ${st.key === 'PENDING' ? microDepositForm(ref) : ''}
   </div>`;
 }
 
-function microDepositForm(id) {
+function microDepositForm(ref) {
+  // Element ids use the opaque per-render ref (b0, b1…), never the account id.
+  const k = 'b' + ref;
   return `<details class="bank-micro" open>
     <summary>Verify micro-deposits</summary>
     <p class="hint-muted">Within 1–3 business days, SOLCIRCLE sends two small deposits (each under $1) to this account. Enter the amounts in cents to verify.</p>
-    <form onsubmit="handleVerifyMicro(event, '${id}')" class="bank-micro__form">
-      <div class="field"><label for="a1-${id}">Amount 1 (cents)</label><input id="a1-${id}" name="a1" class="input" type="number" min="1" max="99" required placeholder="e.g. 3"></div>
-      <div class="field"><label for="a2-${id}">Amount 2 (cents)</label><input id="a2-${id}" name="a2" class="input" type="number" min="1" max="99" required placeholder="e.g. 9"></div>
+    <form data-bank-ref="${ref}" class="bank-micro__form">
+      <div class="field"><label for="a1-${k}">Amount 1 (cents)</label><input id="a1-${k}" name="a1" class="input" type="number" min="1" max="99" required placeholder="e.g. 3"></div>
+      <div class="field"><label for="a2-${k}">Amount 2 (cents)</label><input id="a2-${k}" name="a2" class="input" type="number" min="1" max="99" required placeholder="e.g. 9"></div>
       <button class="btn btn-primary btn--sm" type="submit">Verify</button>
     </form>
-    <p class="err" id="vErr-${id}" style="display:none" role="alert"></p>
-    <p class="ok-msg" id="vOk-${id}" style="display:none" aria-live="polite"></p>
+    <p class="err bank-micro__err" id="vErr-${k}" style="display:none" role="alert"></p>
+    <p class="ok-msg bank-micro__ok" id="vOk-${k}" style="display:none" aria-live="polite"></p>
   </details>`;
 }
 
