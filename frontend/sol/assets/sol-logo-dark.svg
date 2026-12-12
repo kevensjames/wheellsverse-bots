@@ -1,0 +1,8 @@
+<svg viewBox="0 0 150 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sol">
+  <rect width="48" height="48" rx="11" fill="#C6F432"/>
+  <circle cx="24" cy="24" r="14.5" fill="none" stroke="#0B0B0C" stroke-width="2.8"
+          stroke-linecap="round" stroke-dasharray="10.4 7.8" transform="rotate(-18 24 24)"/>
+  <circle cx="24" cy="24" r="6.5" fill="#0B0B0C"/>
+  <text x="58" y="33" font-family="'Geist',system-ui,sans-serif" font-size="27"
+        font-weight="600" letter-spacing="-0.6" fill="#FFFFFF">Sol</text>
+</svg>

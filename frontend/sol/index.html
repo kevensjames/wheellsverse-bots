@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sol — Savings circles that pay you back, in turn</title>
-<meta name="description" content="Join a trusted circle of 20. Everyone contributes $200/month; one member receives the pool each cycle — until everyone's been paid. Bank-grade, KYC-verified, powered by Dwolla.">
+<meta name="description" content="Join a circle of 20. Everyone contributes $200 a month; one member receives the pool each cycle, until everyone has been paid.">
 <link rel="icon" href="/sol/assets/sol-mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0B0B0C">
 <meta property="og:title" content="Sol — Savings circles that pay you back, in turn">
 <meta property="og:description" content="A rotating savings circle: contribute together, get the pool when it's your turn.">
 <meta property="og:type" content="website">
@@ -14,227 +15,282 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/sol/sol-design-system.css">
 <style>
-/* Landing-specific styles, built on the Sol design-system tokens. */
-body{background:var(--paper);color:var(--ink-900)}
-.wrap{position:relative;z-index:1}
+/* Landing — three bands, one per brand colour: noir, blanc, citron.
+   Built on the Sol design-system tokens. */
+:root{
+  --noir:#0B0B0C; --blanc:#FFFFFF; --citron:#C6F432;
+  --noir-2:#17171A;                 /* raised surface on black */
+  --on-noir-muted:#A3A3A9;          /* 7.6:1 on noir */
+  --rule-noir:rgba(255,255,255,.14);
+  --measure:34rem;
+}
+body{background:var(--noir);color:var(--blanc)}
+h1,h2,h3{color:inherit}
+.serif{font-family:var(--font-serif);font-weight:400;letter-spacing:-.01em}
+.shell{max-width:72rem;margin:0 auto;padding-inline:1.5rem}
+.band{padding-block:clamp(3.5rem,8vw,6.5rem)}
+.band--blanc{background:var(--blanc);color:var(--noir)}
+.band--citron{background:var(--citron);color:var(--noir)}
+.band h2{font-family:var(--font-serif);font-weight:400;font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.05;letter-spacing:-.015em;margin:0 0 1rem;max-width:20ch}
+.band .lead{max-width:var(--measure);margin:0 0 2.75rem}
+.band--noir .lead{color:var(--on-noir-muted)}
+.band--blanc .lead{color:var(--ink-500)}
 
-/* sunrise ambience */
-.sunrise{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(70% 55% at 78% 18%, rgba(244,169,60,.22) 0%, transparent 60%),
-    radial-gradient(60% 50% at 12% 8%, rgba(229,101,75,.10) 0%, transparent 55%)}
+/* focus: lime on dark, black on light */
+.band--noir :focus-visible, header.top :focus-visible{outline-color:var(--citron)}
 
-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
-  padding:.9rem 1.5rem;background:rgba(251,250,247,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-nav .brand{display:flex;align-items:center;gap:.5rem}
-nav .brand img{height:30px}
-.nav-links{display:flex;gap:.75rem;align-items:center}
+/* ── buttons (class names kept: the auth JS/markup uses .btn-primary/.btn-ghost) ── */
+.btn{border-radius:var(--r-pill);font-weight:600}
+.btn-primary{background:var(--citron);color:var(--noir);border:1px solid var(--citron)}
+.btn-primary:hover{background:var(--sol-400);border-color:var(--sol-400)}
+.btn-ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+.btn-noir{background:var(--noir);color:var(--blanc);border:1px solid var(--noir)}
+.btn-noir:hover{background:var(--ink-700)}
+.btn--lg{padding:.85rem 1.7rem}
 
-/* hero */
-.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:2.5rem;align-items:center;
-  max-width:72rem;margin:0 auto;padding:4.5rem 1.5rem 3rem}
-.hero h1{font-size:clamp(2.3rem,5vw,3.6rem);line-height:1.08;letter-spacing:-.02em;margin-bottom:1rem}
-.hero h1 .grad{color:var(--sol-600);background:linear-gradient(120deg,var(--sol-600),var(--sol-400));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-@supports not ((-webkit-background-clip:text) or (background-clip:text)){.hero h1 .grad{-webkit-text-fill-color:var(--sol-600)}}
-.hero p.lede{font-size:1.15rem;color:var(--ink-700);max-width:34rem;margin-bottom:1.75rem}
-.hero-cta{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem}
-.trust-strip{display:flex;gap:1.25rem;flex-wrap:wrap;color:var(--ink-500);font-size:.85rem;font-weight:500}
-.trust-strip span{display:inline-flex;align-items:center;gap:.4rem}
-.hero-art{position:relative}
-.hero-art img{width:100%;border-radius:1.25rem;box-shadow:var(--shadow-2);display:block;aspect-ratio:16/10;object-fit:cover;background:linear-gradient(135deg,var(--sol-200),var(--sol-400))}
-.hero-art .ring{position:absolute;top:-18px;left:-18px;width:64px;opacity:.9}
+/* ── top bar ── */
+header.top{position:sticky;top:0;z-index:50;background:rgba(11,11,12,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--rule-noir)}
+header.top .shell{display:flex;align-items:center;justify-content:space-between;padding-block:.8rem}
+.brand{display:inline-flex;align-items:center;gap:.55rem;color:var(--blanc);font-weight:600;font-size:1.2rem;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px;display:block}
+.top-links{display:flex;gap:.6rem;align-items:center}
+.top-links a.plain{color:var(--on-noir-muted);padding:.4rem .7rem;font-weight:500;font-size:.92rem}
+.top-links a.plain:hover{color:var(--blanc);text-decoration:none}
 
-section.band{position:relative;z-index:1;max-width:72rem;margin:0 auto;padding:3.5rem 1.5rem}
-.band h2{text-align:center;font-size:clamp(1.6rem,3.5vw,2.2rem);margin-bottom:.5rem}
-.band .sub{text-align:center;color:var(--ink-500);margin-bottom:2.5rem}
+/* ── hero ── */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,27rem);gap:clamp(2rem,6vw,5rem);align-items:center;padding-block:clamp(3rem,7vw,5.5rem)}
+.hero h1{font-family:var(--font-serif);font-weight:400;font-size:clamp(2.9rem,7.4vw,5.6rem);line-height:.98;letter-spacing:-.025em;margin:0 0 1.4rem}
+.hero .lede{font-size:1.15rem;line-height:1.55;color:var(--on-noir-muted);max-width:var(--measure);margin:0 0 2rem}
+.hero-cta{display:flex;gap:.75rem;flex-wrap:wrap}
+.hero .fine{margin:1.5rem 0 0;font-size:.88rem;color:var(--on-noir-muted);max-width:var(--measure)}
 
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem}
-.statc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.5rem;text-align:center;box-shadow:var(--shadow-1)}
-.statc .v{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--sol-600);font-variant-numeric:tabular-nums}
-.statc .l{font-size:.8rem;color:var(--ink-500);margin-top:.25rem}
+/* ── the circle: 20 seats, pick yours ── */
+.circle{position:relative;width:100%;aspect-ratio:1;margin-inline:auto}
+.circle::before{content:"";position:absolute;inset:6%;border:1px solid var(--rule-noir);border-radius:50%}
+.seat{position:absolute;width:9.6%;aspect-ratio:1;min-width:26px;transform:translate(-50%,-50%);
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.38);background:var(--noir);color:var(--on-noir-muted);
+  font:500 .72rem/1 var(--font-body);font-variant-numeric:tabular-nums;cursor:pointer;padding:0;
+  display:grid;place-items:center;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.seat:hover{border-color:var(--blanc);color:var(--blanc)}
+.seat.paid{background:var(--blanc);border-color:var(--blanc);color:var(--noir)}
+.seat.you{background:var(--citron);border-color:var(--citron);color:var(--noir);font-weight:700;box-shadow:0 0 0 6px rgba(198,244,50,.18)}
+.circle-readout{position:absolute;inset:22%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.circle-readout .who{font-size:.9rem;color:var(--on-noir-muted);margin:0}
+.circle-readout .amt{font-family:var(--font-serif);font-size:clamp(2.6rem,9vw,4.2rem);line-height:1;margin:.25rem 0;color:var(--citron);font-variant-numeric:tabular-nums}
+.circle-readout .when{font-size:.95rem;margin:0}
+.circle-caption{margin:1.25rem 0 0;font-size:.9rem;color:var(--on-noir-muted);text-align:center}
+.circle-key{display:flex;gap:1.1rem;justify-content:center;flex-wrap:wrap;margin:.75rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--on-noir-muted)}
+.circle-key li{display:inline-flex;align-items:center;gap:.4rem}
+.circle-key i{width:.7rem;height:.7rem;border-radius:50%;display:inline-block;border:1.5px solid rgba(255,255,255,.38)}
+.circle-key .k-paid{background:var(--blanc);border-color:var(--blanc)}
+.circle-key .k-you{background:var(--citron);border-color:var(--citron)}
 
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.25rem}
-.stepc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.6rem;box-shadow:var(--shadow-1)}
-.stepc .n{width:2.1rem;height:2.1rem;border-radius:50%;background:linear-gradient(135deg,var(--sol-400),var(--sol-600));
-  color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;margin-bottom:.9rem}
-.stepc h3{font-size:1.05rem;margin-bottom:.4rem}
-.stepc p{color:var(--ink-500);font-size:.9rem;margin:0;line-height:1.55}
+/* ── the arithmetic, stated once ── */
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule-noir);margin:0}
+.sum div{padding:1.4rem 1.25rem 1.4rem 0;border-bottom:1px solid var(--rule-noir)}
+.sum dt{font-size:.88rem;color:var(--on-noir-muted);margin-bottom:.35rem}
+.sum dd{margin:0;font-family:var(--font-serif);font-size:clamp(1.9rem,4vw,2.9rem);line-height:1;font-variant-numeric:tabular-nums}
+.sum .net dd{color:var(--citron)}
 
-.cards4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem}
-.featc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.5rem;box-shadow:var(--shadow-1)}
-.featc .ic{font-size:1.5rem;margin-bottom:.5rem}
-.featc h3{font-size:1rem;margin-bottom:.4rem}
-.featc p{color:var(--ink-500);font-size:.86rem;margin:0;line-height:1.55}
+/* ── how it works: a real sequence, so it is numbered ── */
+.steps{list-style:none;margin:0;padding:0;counter-reset:step;border-top:1px solid var(--noir)}
+.steps li{counter-increment:step;display:grid;grid-template-columns:4.5rem minmax(0,15rem) minmax(0,1fr);gap:1.25rem;align-items:baseline;padding:1.5rem 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(step);font-family:var(--font-serif);font-size:2.6rem;line-height:.9}
+.steps h3{font-family:var(--font-body);font-size:1.1rem;font-weight:600;margin:0}
+.steps p{margin:0;color:var(--ink-500);max-width:var(--measure)}
 
-.faq{max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:.6rem}
-.faq details{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:1rem 1.2rem}
-.faq summary{font-family:var(--font-display);font-weight:600;cursor:pointer}
-.faq p{color:var(--ink-500);font-size:.92rem;line-height:1.6;margin:.75rem 0 0}
+/* ── safeguards ── */
+.guards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3.5rem;margin:0}
+.guards div{padding:1.4rem 0;border-top:1px solid var(--rule-noir)}
+.guards dt{font-weight:600;font-size:1.05rem;margin-bottom:.4rem}
+.guards dd{margin:0;color:var(--on-noir-muted);max-width:var(--measure)}
 
-.cta-banner{max-width:44rem;margin:1rem auto 4rem;text-align:center;
-  background:linear-gradient(135deg,rgba(244,169,60,.14),rgba(229,101,75,.10));
-  border:1px solid var(--sol-200);border-radius:1.5rem;padding:3rem 2rem}
-.cta-banner h2{margin-bottom:.5rem}
-.cta-banner p{color:var(--ink-500);margin-bottom:1.75rem}
+/* ── questions ── */
+.faq{max-width:46rem;border-top:1px solid var(--noir)}
+.faq details{border-bottom:1px solid var(--line);padding:1.15rem 0}
+.faq summary{font-weight:600;font-size:1.05rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--font-serif);font-size:1.6rem;line-height:.6;flex-shrink:0}
+.faq details[open] summary::after{content:"–"}
+.faq p{color:var(--ink-500);margin:.75rem 0 0;max-width:var(--measure);line-height:1.6}
 
-footer{border-top:1px solid var(--line);padding:1.5rem;display:flex;justify-content:space-between;
-  align-items:center;flex-wrap:wrap;gap:1rem;color:var(--ink-500);font-size:.82rem}
-footer a{color:var(--ink-500)} footer a:hover{color:var(--sol-600)}
+/* ── closing band ── */
+.close-band{display:flex;justify-content:space-between;align-items:flex-end;gap:2rem;flex-wrap:wrap}
+.close-band h2{margin:0;max-width:16ch}
+.close-band p{margin:.75rem 0 0;max-width:var(--measure)}
+
+footer.foot{background:var(--noir);color:var(--on-noir-muted);font-size:.85rem;border-top:1px solid var(--rule-noir)}
+footer.foot .shell{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;padding-block:1.5rem}
+footer.foot a{color:var(--on-noir-muted)} footer.foot a:hover{color:var(--blanc)}
+footer.foot a:focus-visible{outline-color:var(--citron)}
 .foot-links{display:flex;gap:1.25rem}
 
-/* Buttons used by the PRESERVED auth modal markup + hero CTAs.
-   (kept class names .btn/.btn-primary/.btn-ghost so the existing onclick markup
-   needs no change — only restyled to the warm-trust palette.) */
-.btn-primary{background:var(--sol-500);color:var(--ink-900);border:1px solid transparent}
-.btn-primary:hover{background:var(--sol-400);box-shadow:var(--shadow-glow)}
-.btn-ghost{background:transparent;color:var(--ink-800);border:1px solid var(--line)}
-.btn-ghost:hover{background:var(--surface-2)}
-
-/* ── Auth modal — restyled (markup + JS preserved verbatim) ── */
-.modal-bg{display:none;position:fixed;inset:0;z-index:100;background:rgba(14,23,38,.55);
+/* ── auth modal: white card on the dark page (ids + handlers unchanged) ── */
+.modal-bg{display:none;position:fixed;inset:0;z-index:100;background:rgba(11,11,12,.72);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1rem}
 .modal-bg.open{display:flex}
-.modal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  padding:2rem;width:100%;max-width:400px;position:relative;box-shadow:var(--shadow-2)}
-.modal h2{font-size:1.25rem;margin-bottom:1.25rem}
-.modal .close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--ink-300);font-size:1.25rem;cursor:pointer;line-height:1}
+.modal{background:var(--blanc);color:var(--noir);border:0;border-radius:var(--r-lg);
+  padding:2rem;width:100%;max-width:400px;position:relative;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.modal h2{font-family:var(--font-serif);font-weight:400;font-size:1.9rem;line-height:1.1;margin:0 0 1.25rem;color:var(--noir)}
+.modal .close{position:absolute;top:.75rem;right:.75rem;width:2.25rem;height:2.25rem;background:none;border:none;color:var(--ink-500);font-size:1.1rem;cursor:pointer;line-height:1}
 .modal .field{margin-bottom:1rem}
-.modal .field label{display:block;font-size:.8rem;color:var(--ink-700);margin-bottom:.35rem}
-.modal .field input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
-  padding:.6rem .85rem;color:var(--ink-900);font:inherit;outline:none}
-.modal .field input:focus{border-color:var(--sol-500);box-shadow:0 0 0 3px var(--sol-200)}
-.err{color:var(--danger-700);font-size:.8rem;margin-bottom:.75rem;display:none}
-.tab-row{display:flex;gap:.5rem;margin-bottom:1.5rem}
-.tab{flex:1;padding:.55rem;border-radius:var(--r-md);background:transparent;border:1px solid var(--line);
-  color:var(--ink-500);cursor:pointer;font-family:var(--font-display);font-size:.9rem}
-.tab.active{background:var(--sol-200);border-color:var(--sol-500);color:var(--sol-600)}
+.modal .field label{display:block;font-size:.85rem;font-weight:500;color:var(--ink-700);margin-bottom:.35rem}
+.modal .field input{width:100%;background:var(--blanc);border:1px solid var(--ink-300);border-radius:var(--r-md);
+  padding:.65rem .85rem;color:var(--noir);font:inherit;outline:none}
+.modal .field input:focus{border-color:var(--noir);box-shadow:0 0 0 3px var(--citron)}
+.modal .btn-primary{border-color:var(--noir)}
+.err{color:var(--danger-700);font-size:.85rem;margin-bottom:.75rem;display:none}
+.tab-row{display:flex;gap:.25rem;margin:0 2.5rem 1.5rem 0;padding:.25rem;background:var(--surface-2);border-radius:var(--r-pill)}
+.tab-row .tab{flex:1;padding:.5rem;border-radius:var(--r-pill);background:transparent;border:0;
+  color:var(--ink-500);cursor:pointer;font-family:var(--font-body);font-weight:600;font-size:.9rem}
+.tab-row .tab.active{background:var(--noir);color:var(--blanc)}
+.invite-note{background:var(--sol-200);color:var(--noir);padding:.75rem;border-radius:.5rem;margin-bottom:1rem;font-size:.88rem}
 
-@media (max-width:760px){
-  .hero{grid-template-columns:1fr;padding-top:2.5rem}
-  .hero-art{order:-1}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr}
+  .hero-art{max-width:24rem;width:100%;margin-inline:auto}
+  .sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps li{grid-template-columns:3rem minmax(0,1fr)}
+  .steps p{grid-column:2}
+  .guards{grid-template-columns:1fr}
+  .top-links a.plain{display:none}
 }
 </style>
 </head>
 <body>
-<div class="sunrise"></div>
-<div class="wrap">
 
-<nav>
-  <span class="brand"><img src="/sol/assets/sol-logo.svg" alt="Sol"></span>
-  <div class="nav-links">
-    <a href="#how" class="btn btn-ghost btn--sm">How it works</a>
-    <button class="btn btn-primary btn--sm" onclick="openModal('login')">Sign in</button>
+<header class="top">
+  <div class="shell">
+    <span class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#C6F432"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="#0B0B0C" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="10.4 7.8" transform="rotate(-18 24 24)"/><circle cx="24" cy="24" r="6.5" fill="#0B0B0C"/></svg>
+      Sol
+    </span>
+    <nav class="top-links" aria-label="Main">
+      <a class="plain" href="#how">How it works</a>
+      <a class="plain" href="#questions">Questions</a>
+      <button class="btn btn-ghost btn--sm" onclick="openModal('login')">Sign in</button>
+      <button class="btn btn-primary btn--sm" onclick="openModal('register')">Create account</button>
+    </nav>
   </div>
-</nav>
+</header>
 
-<section class="hero">
-  <div>
-    <h1>Save together.<br><span class="grad">Get paid in turn.</span></h1>
-    <p class="lede">The safe way to save in a circle. 20 bank-verified members each contribute $200 a month; every cycle, one receives the whole pool — and every payout is <strong>settlement-protected</strong>, so the pool only ever pays out money it truly holds. Like the sun, your turn always comes around.</p>
-    <div class="hero-cta">
-      <button class="btn btn-primary" style="padding:.8rem 1.8rem;font-size:1rem" onclick="openModal('register')">Start saving →</button>
-      <a href="#how" class="btn btn-ghost" style="padding:.8rem 1.8rem;font-size:1rem">See how it works</a>
+<main>
+<section class="band--noir">
+  <div class="shell hero">
+    <div>
+      <h1>Save together. Get paid in turn.</h1>
+      <p class="lede">Twenty people each put in $200 a month. Every month, one of them receives the pool. The circle keeps turning until everyone has been paid.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn--lg" onclick="openModal('register')">Create account</button>
+        <a href="#how" class="btn btn-ghost btn--lg">See how it works</a>
+      </div>
+      <p class="fine">Sol is in limited beta. Every member is identity-verified before joining a circle.</p>
     </div>
-    <div class="trust-strip">
-      <span>⏳ Settlement-protected payouts</span>
-      <span>🔒 Bank-grade encryption</span>
-      <span>🛡️ KYC-verified members</span>
-      <span>🏦 Powered by Dwolla</span>
+
+    <div class="hero-art">
+      <div class="circle" id="circle" role="group" aria-label="A circle of 20 seats. Choose a seat to see when it is paid.">
+        <div class="circle-readout" aria-live="polite">
+          <p class="who" id="roWho">Seat 5</p>
+          <p class="amt" id="roAmt">$3,600</p>
+          <p class="when" id="roWhen">paid in month 5</p>
+        </div>
+      </div>
+      <p class="circle-caption">Choose a seat. Your seat is your place in the join order.</p>
+      <ul class="circle-key">
+        <li><i class="k-paid"></i>Already paid</li>
+        <li><i class="k-you"></i>Your seat</li>
+        <li><i></i>Still to come</li>
+      </ul>
     </div>
   </div>
-  <div class="hero-art">
-    <img src="/sol/assets/hero.webp" alt="A warm, diverse group of friends gathered together at sunrise"
-         onerror="this.style.background='linear-gradient(135deg,var(--sol-200),var(--sol-500))';this.removeAttribute('src')">
-    <img class="ring" src="/sol/assets/sol-mark.svg" alt="">
+
+  <div class="shell" style="padding-bottom:clamp(3.5rem,8vw,6.5rem)">
+    <dl class="sum">
+      <div><dt>Members in a circle</dt><dd>20</dd></div>
+      <div><dt>Each puts in, monthly</dt><dd>$200</dd></div>
+      <div><dt>Pool each month</dt><dd>$4,000</dd></div>
+      <div class="net"><dt>You receive, after the 10% fee</dt><dd>$3,600</dd></div>
+    </dl>
   </div>
 </section>
 
-<section class="band">
-  <div class="stats">
-    <div class="statc"><div class="v tnum">$3,600</div><div class="l">Payout per cycle</div></div>
-    <div class="statc"><div class="v tnum">20</div><div class="l">Members per circle</div></div>
-    <div class="statc"><div class="v tnum">$200</div><div class="l">Monthly contribution</div></div>
-    <div class="statc"><div class="v tnum">10%</div><div class="l">Platform fee</div></div>
+<section class="band band--blanc" id="how">
+  <div class="shell">
+    <h2>Four steps, then the pool comes around to you.</h2>
+    <p class="lead">You see your seat and your payout month before you commit to a circle.</p>
+    <ol class="steps">
+      <li><h3>Verify your identity</h3><p>A quick KYC check confirms every member is a real, verified person — so your circle is safe.</p></li>
+      <li><h3>Link your bank</h3><p>Securely connect your bank account. ACH contributions are handled automatically each cycle.</p></li>
+      <li><h3>Join a circle</h3><p>Browse open circles or start your own. When 20 members join, the circle activates.</p></li>
+      <li><h3>Get your payout</h3><p>Each cycle, one member receives the full pool. Your turn is set by join order — and it always comes.</p></li>
+    </ol>
   </div>
 </section>
 
-<section class="band" id="how">
-  <h2>How Sol works</h2>
-  <p class="sub">Four steps, then the pool comes around to you.</p>
-  <div class="steps">
-    <div class="stepc"><div class="n">1</div><h3>Verify your identity</h3><p>A quick KYC check confirms every member is a real, verified person — so your circle is safe.</p></div>
-    <div class="stepc"><div class="n">2</div><h3>Link your bank</h3><p>Securely connect your bank account. ACH contributions are handled automatically each cycle.</p></div>
-    <div class="stepc"><div class="n">3</div><h3>Join a circle</h3><p>Browse open circles or start your own. When 20 members join, the circle activates.</p></div>
-    <div class="stepc"><div class="n">4</div><h3>Get your payout</h3><p>Each cycle, one member receives the full pool — funded only by contributions that have actually cleared the bank. Your turn is set by join order, and it always comes.</p></div>
+<section class="band band--noir">
+  <div class="shell">
+    <h2>Real money deserves real safeguards.</h2>
+    <p class="lead">What stands between your contribution and everyone else's.</p>
+    <dl class="guards">
+      <div><dt>Bank-level encryption</dt><dd>Account numbers stored with Fernet (AES-128-GCM). Your bank credentials never touch our database in plaintext.</dd></div>
+      <div><dt>Powered by Dwolla</dt><dd>Every ACH transfer is processed by Dwolla — a licensed US money transmitter serving Venmo, Gemini, and CarGurus.</dd></div>
+      <div><dt>Double-entry ledger</dt><dd>Every cent is tracked like a bank balance sheet — no dangling payments, provably balanced, fully auditable.</dd></div>
+      <div><dt>KYC on every member</dt><dd>Government ID + selfie verification via Persona. Everyone in your circle is a verified, real person.</dd></div>
+    </dl>
   </div>
 </section>
 
-<section class="band">
-  <h2>Built on fintech-grade infrastructure</h2>
-  <p class="sub">Real money deserves real safeguards.</p>
-  <div class="cards4">
-    <div class="featc"><div class="ic">🔒</div><h3>Bank-level encryption</h3><p>Account numbers stored with Fernet (AES-128-GCM). Your bank credentials never touch our database in plaintext.</p></div>
-    <div class="featc"><div class="ic">🏦</div><h3>Powered by Dwolla</h3><p>Every ACH transfer is processed by Dwolla — a licensed US money transmitter serving Venmo, Gemini, and CarGurus.</p></div>
-    <div class="featc"><div class="ic">📒</div><h3>Double-entry ledger</h3><p>Every cent is tracked like a bank balance sheet — no dangling payments, provably balanced, fully auditable.</p></div>
-    <div class="featc"><div class="ic">🛡️</div><h3>KYC on every member</h3><p>Government ID + selfie verification via Persona. Everyone in your circle is a verified, real person.</p></div>
+<section class="band band--blanc" id="questions">
+  <div class="shell">
+    <h2>Common questions</h2>
+    <div class="faq">
+      <details><summary>What happens if someone in my circle stops paying?</summary><p>A member who fails to contribute after two automatic retries is marked delinquent and loses their payout position. The remaining members continue normally — Sol guarantees the pool advances as long as the majority pays. No one covers for a defaulter.</p></details>
+      <details><summary>When do I receive my payout?</summary><p>Payouts rotate based on join order. If you're position 5 in a 20-member circle, you receive the pool on cycle 5 — 5 months after the circle activates. You'll see your exact position + expected payout date before you commit to joining.</p></details>
+      <details><summary>Can I withdraw early?</summary><p>You can leave a circle while it's still forming (before it activates). Once a circle is active, you're committed until your payout cycle completes — this is how ROSCAs have worked for centuries and what makes them reliable for everyone involved.</p></details>
+      <details><summary>What's the 10% platform fee for?</summary><p>The fee covers ACH processing costs, KYC verification, fraud monitoring, and Sol's operating expenses. So in a $4,000 pool, you receive $3,600. The fee is fixed, transparent, and charged only when you receive your payout — never on contributions.</p></details>
+      <details><summary>Is this legal? Do you have a license?</summary><p>Sol is currently in limited beta. Money movement runs through Dwolla, a licensed US money transmitter registered with FinCEN. Before opening to the general public, Sol is completing money transmitter licensing in each state we serve.</p></details>
+    </div>
   </div>
 </section>
 
-<section class="band">
-  <h2>Your money is protected at every step</h2>
-  <p class="sub">The pool only ever moves money it truly holds — here's how.</p>
-  <div class="cards4">
-    <div class="featc"><div class="ic">⏳</div><h3>Settlement-gated payouts</h3><p>A payout is funded only by contributions that have <strong>actually cleared the bank</strong> — never money that could still bounce. Sol never pays out funds it doesn't yet hold.</p></div>
-    <div class="featc"><div class="ic">🔁</div><h3>Automatic return protection</h3><p>If a contribution is reversed by the bank days later, Sol catches it, reverses it in the ledger, and flags it for review — a bounced payment can never silently short the pool.</p></div>
-    <div class="featc"><div class="ic">⚖️</div><h3>Reconciled every cycle</h3><p>Every transfer is checked against the bank on a schedule, so a dropped or delayed bank notification can never leave your money stuck in limbo.</p></div>
-    <div class="featc"><div class="ic">🔐</div><h3>Locked-down access</h3><p>Two-factor sign-in with backup codes, brute-force lockouts, and encrypted secrets keep your account — and your circle — yours alone.</p></div>
+<section class="band band--citron">
+  <div class="shell close-band">
+    <div>
+      <h2>Take a seat in your first circle.</h2>
+      <p>Creating an account takes about two minutes. No credit check.</p>
+    </div>
+    <button class="btn btn-noir btn--lg" onclick="openModal('register')">Create account</button>
   </div>
 </section>
+</main>
 
-<section class="band">
-  <h2>Common questions</h2>
-  <div class="faq">
-    <details><summary>How do I know my money is safe?</summary><p>Sol only funds a payout from contributions that have <strong>actually settled</strong> at the bank — the pool never pays out money it doesn't truly hold. If a contribution is returned days later, Sol automatically reverses it in the double-entry ledger and flags it for review, so a bounced payment can't silently leave your circle short. Every transfer is also reconciled against the bank on a schedule, ACH runs through Dwolla (a licensed money transmitter), and account access is protected by two-factor sign-in.</p></details>
-    <details><summary>What happens if someone in my circle stops paying?</summary><p>A member who fails to contribute after two automatic retries is marked delinquent and loses their payout position. The remaining members continue normally — Sol guarantees the pool advances as long as the majority pays. No one covers for a defaulter.</p></details>
-    <details><summary>When do I receive my payout?</summary><p>Payouts rotate based on join order. If you're position 5 in a 20-member circle, you receive the pool on cycle 5 — 5 months after the circle activates. You'll see your exact position + expected payout date before you commit to joining.</p></details>
-    <details><summary>Can I withdraw early?</summary><p>You can leave a circle while it's still forming (before it activates). Once a circle is active, you're committed until your payout cycle completes — this is how ROSCAs have worked for centuries and what makes them reliable for everyone involved.</p></details>
-    <details><summary>What's the 10% platform fee for?</summary><p>The fee covers ACH processing costs, KYC verification, fraud monitoring, and Sol's operating expenses. So in a $4,000 pool, you receive $3,600. The fee is fixed, transparent, and charged only when you receive your payout — never on contributions.</p></details>
-    <details><summary>Is this legal? Do you have a license?</summary><p>Sol is currently in limited beta. Money movement runs through Dwolla, a licensed US money transmitter registered with FinCEN. Before opening to the general public, Sol is completing money transmitter licensing in each state we serve.</p></details>
-  </div>
-</section>
-
-<div class="cta-banner">
-  <h2>Ready to join your first circle?</h2>
-  <p>Create an account in under 2 minutes. No credit check required.</p>
-  <button class="btn btn-primary" style="padding:.8rem 2.5rem;font-size:1rem" onclick="openModal('register')">Create free account</button>
-</div>
-
-<footer>
-  <span>© 2026 WheellsVerse · Sol</span>
-  <div class="foot-links">
-    <a href="/privacy.html">Privacy</a>
-    <a href="/terms.html">Terms</a>
-    <a href="https://wheellsverse.com">WheellsVerse</a>
+<footer class="foot">
+  <div class="shell">
+    <span>© 2026 Sol, a WheellsVerse product</span>
+    <div class="foot-links">
+      <a href="/privacy.html">Privacy</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/">WheellsVerse</a>
+    </div>
   </div>
 </footer>
 
-</div><!-- /wrap -->
-
 <!-- Auth Modal (markup preserved verbatim; restyled via CSS only) -->
 <div class="modal-bg" id="authModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Sign in or create your Sol account">
-    <button class="close" onclick="closeModal()" aria-label="Close">✕</button>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Sign in or create an account">
+    <button class="close" aria-label="Close" onclick="closeModal()">✕</button>
     <div class="tab-row">
       <button class="tab active" id="tabLogin" onclick="switchTab('login')">Sign in</button>
-      <button class="tab" id="tabRegister" onclick="switchTab('register')">Register</button>
+      <button class="tab" id="tabRegister" onclick="switchTab('register')">Create account</button>
     </div>
 
     <!-- Login form -->
     <form id="loginForm" onsubmit="handleLogin(event)">
       <h2>Welcome back</h2>
-      <div class="field"><label>Email</label>
+      <div class="field"><label for="loginEmail">Email</label>
         <input type="email" id="loginEmail" placeholder="you@example.com" required></div>
-      <div class="field"><label>Password</label>
+      <div class="field"><label for="loginPassword">Password</label>
         <input type="password" id="loginPassword" placeholder="Your password" required></div>
       <p class="err" id="loginErr" role="alert" aria-live="assertive"></p>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.7rem" id="loginBtn">Sign in</button>
@@ -243,11 +299,11 @@ footer a{color:var(--ink-500)} footer a:hover{color:var(--sol-600)}
     <!-- Register form -->
     <form id="registerForm" style="display:none" onsubmit="handleRegister(event)">
       <h2>Create account</h2>
-      <div class="field"><label>Full name</label>
+      <div class="field"><label for="regName">Full name</label>
         <input type="text" id="regName" placeholder="Jane Doe" required></div>
-      <div class="field"><label>Email</label>
+      <div class="field"><label for="regEmail">Email</label>
         <input type="email" id="regEmail" placeholder="you@example.com" required></div>
-      <div class="field"><label>Password</label>
+      <div class="field"><label for="regPassword">Password</label>
         <input type="password" id="regPassword" placeholder="Min 8 characters" minlength="8" required></div>
       <p class="err" id="regErr" role="alert" aria-live="assertive"></p>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.7rem" id="regBtn">Create account</button>
@@ -269,6 +325,39 @@ footer a{color:var(--ink-500)} footer a:hover{color:var(--sol-600)}
 <script src="/sol/app/core/session.js"></script>
 <script>
 const API = 'https://sol-api-production.up.railway.app';
+
+// ── Hero circle: 20 seats. Seat n is paid in month n (join order). ──
+// ponytail: figures are the fixed v1 circle (20 x $200, 10% fee). Read them
+// from the API if circle sizes ever vary.
+const SEATS = 20, MONTHLY = 200, FEE = 0.10;
+const PAYOUT = SEATS * MONTHLY * (1 - FEE);
+console.assert(PAYOUT === 3600, 'payout arithmetic drifted from the copy on this page');
+const circleEl = document.getElementById('circle');
+const seatEls = [];
+function pickSeat(n) {
+  seatEls.forEach((el, i) => {
+    el.classList.toggle('paid', i + 1 < n);
+    el.classList.toggle('you', i + 1 === n);
+    el.setAttribute('aria-pressed', i + 1 === n);
+  });
+  document.getElementById('roWho').textContent = 'Seat ' + n;
+  document.getElementById('roAmt').textContent = '$' + PAYOUT.toLocaleString('en-US');
+  document.getElementById('roWhen').textContent = 'paid in month ' + n;
+}
+for (let n = 1; n <= SEATS; n++) {
+  const a = (n - 1) / SEATS * 2 * Math.PI;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'seat'; b.textContent = n;
+  b.setAttribute('aria-label', 'Seat ' + n + ', paid in month ' + n);
+  b.style.left = (50 + 44 * Math.sin(a)) + '%';
+  b.style.top = (50 - 44 * Math.cos(a)) + '%';
+  b.addEventListener('click', () => { clearInterval(sweep); pickSeat(n); });
+  circleEl.appendChild(b); seatEls.push(b);
+}
+// One load moment: the payout travels round to seat 5. Skipped for reduced motion.
+let sweep = 0, at = 1;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) pickSeat(5);
+else { pickSeat(1); sweep = setInterval(() => { pickSeat(++at); if (at >= 5) clearInterval(sweep); }, 260); }
 
 function openModal(tab) {
   document.getElementById('authModal').classList.add('open');
@@ -332,7 +421,7 @@ if (_inviteFromUrl) {
     openModal('register');
     const note = document.createElement('p');
     note.textContent = 'You\'ve been invited to a savings circle. Sign up or sign in to accept.';
-    note.style.cssText = 'background:rgba(244,169,60,.14);color:var(--sol-600);padding:.75rem;border-radius:.5rem;margin-bottom:1rem;font-size:.85rem';
+    note.className = 'invite-note';
     document.querySelector('#registerForm h2')?.after(note);
   });
 }
@@ -427,7 +516,7 @@ async function handleRegister(e) {
   const btn = document.getElementById('regBtn');
   const err = document.getElementById('regErr');
   err.style.display = 'none';
-  btn.textContent = 'Creating…'; btn.disabled = true;
+  btn.textContent = 'Creating account…'; btn.disabled = true;
   try {
     const data = await apiPost('/auth/signup', {
       email: document.getElementById('regEmail').value,
