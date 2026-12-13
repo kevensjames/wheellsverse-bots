@@ -226,9 +226,9 @@ const SolOrb = (function () {
     ctx.clearRect(0, 0, w, h);
     const a = t * 0.0004, lx = cx + Math.cos(a) * r * 0.55 + px * 12, ly = cy + Math.sin(a) * r * 0.55 + py * 12;
     const g = ctx.createRadialGradient(lx, ly, r * 0.08, cx, cy, r);
-    g.addColorStop(0, opts.premium ? '#FFE7C0' : '#FBD9A2');
-    g.addColorStop(0.55, opts.premium ? '#F4A93C' : '#E89324');
-    g.addColorStop(1, opts.premium ? '#B4700F' : '#8A5316');
+    g.addColorStop(0, opts.premium ? '#F5FDDD' : '#EEFBC4');
+    g.addColorStop(0.55, opts.premium ? '#D5F866' : '#C6F432');
+    g.addColorStop(1, opts.premium ? '#8FB31F' : '#6E8C12');
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.stroke();
     if (opts.progress > 0) {
@@ -272,7 +272,7 @@ async function consumePendingInvite() {
     // Circles page's "Join with invite code" form.
     const warn = document.createElement('div');
     warn.className = 'card';
-    warn.style.cssText = 'max-width:none;margin-bottom:1rem;border-color:rgba(232,147,36,.3);background:rgba(232,147,36,.05)';
+    warn.style.cssText = 'max-width:none;margin-bottom:1rem;border-color:var(--sol-300);background:var(--sol-50)';
     warn.innerHTML = `<div style="font-weight:600;color:var(--gold);margin-bottom:.25rem">Invite pending</div>
       <div style="font-size:.85rem;color:var(--muted)">Couldn't auto-join (${esc((e.message || '').slice(0,80))}). Your invite code:
       <code style="color:var(--sol-600);background:var(--surface-2);padding:.15rem .4rem;border-radius:.3rem">${esc(code)}</code>.
@@ -337,7 +337,7 @@ async function loadOnboarding() {
     const ctaBtn = s.done ? '' :
       `<button type="button" class="btn btn-ghost" style="font-size:.75rem;padding:.35rem .75rem" onclick="nav('${s.page}')">${s.cta} →</button>`;
     el.innerHTML = `
-      <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:rgba(14,23,38,.04);border-radius:.5rem;opacity:${s.done ? 0.6 : 1}">
+      <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:var(--surface-2);border-radius:.5rem;opacity:${s.done ? 0.6 : 1}">
         <div style="font-size:1.1rem;width:1.5rem;text-align:center">${icon}</div>
         <div style="flex:1;min-width:0">
           <div style="font-size:.9rem;font-weight:${s.done ? 500 : 600};${s.done ? 'text-decoration:line-through' : ''}">${s.title}</div>
