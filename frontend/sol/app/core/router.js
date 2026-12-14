@@ -12,6 +12,7 @@ let _routeAbort = null;
 function nav(page) {
   if (page === 'catalog' && !featureOn('catalog')) return;   // route gated behind SOL_FEATURES.catalog (defense-in-depth; nav entries are also hidden)
   if (page === 'admin' && (!featureOn('catalog') || !isAdmin())) return;   // role-gated /admin route (UX; backend enforces authz)
+  if (page === 'records' && !featureOn('record_only')) return;   // route gated behind SOL_FEATURES.record_only
   try { if (_routeAbort) _routeAbort.abort(); } catch (e) {}
   _routeAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -34,6 +35,7 @@ function nav(page) {
   if (page === 'notifications') loadNotifications();
   if (page === 'community') loadCommunity();
   if (page === 'goals') loadGoals();
+  if (page === 'records') loadRecords();   // record-only circles — flag-gated inside loadRecords()
   if (page === 'dashboard') loadDashboard();   // revalidate summary cards on return (they change after money/goal mutations elsewhere)
   try { if (typeof SolOrb !== 'undefined') { page === 'dashboard' ? SolOrb.resume() : SolOrb.stop(); } } catch (e) {}
 }
