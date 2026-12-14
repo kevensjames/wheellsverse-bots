@@ -1,0 +1,13 @@
+{
+  "appId": "com.wheellsverse.mysol",
+  "appName": "MySol",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}
