@@ -12,18 +12,20 @@ Nothing in `frontend/sol` is changed. `scripts/build-www.mjs` copies it to
 `native/sol-native.js`. It stops with an error if the web files no longer
 match what it expects.
 
-## First time, on the Mac
+## Build and run, on the Mac
 
-Needs Node 22+, Xcode and CocoaPods or Swift Package Manager as Capacitor 9
-asks. Not done yet: the `ios/` Xcode project does not exist until step 2.
+Needs **Node 24 or newer** for the Capacitor 9 command line (Node 22 is
+refused), and Xcode. The `ios/` Xcode project is in the repo; plugins come
+through Swift Package Manager, so CocoaPods is not needed.
 
 ```bash
 cd mobile/sol-ios
-npm install
-npx cap add ios          # creates ios/ ; commit it
+npm install --include=dev   # the Capacitor CLI is a dev dependency
 SOL_API_URL=<base URL of the sol-api to use> npm run sync
 npx cap open ios
 ```
+
+With mise and Node 22 as the default: `mise exec node@24 -- npx cap sync ios`.
 
 In Xcode: pick the Team (the LLC's Apple developer account), add the
 **Push Notifications** capability, then Run.
@@ -53,6 +55,9 @@ SOL_API_URL=<base URL of the sol-api to use> npm run sync
   storage, as on the web), app links, an in-app delete-account screen (the
   web app has none). Apple may refuse the app under guideline 4.2 or 5.1.1(v)
   until these exist. The Swift app has Face ID, Keychain and delete account.
-- Not tested on a device: this was written in a Linux session. The build
-  script was run and its output checked; the app itself has never been
-  opened in a simulator.
+- Tested on 2026-12-13 with Xcode 26.6: the project builds and the app opens
+  the MySol start page in the iPhone 17 simulator. Not tested: sign-in (the
+  staging API does not allow the app's origin yet), push, a real iPhone.
+- The first screen is the web start page (marketing text and "Sign in").
+  Apple reviewers tend to read that as a website; open on the sign-in form
+  instead before any App Store submission.
