@@ -60,12 +60,20 @@ load_env backend/.env
 : "${DATABASE_URL:?DATABASE_URL missing — fix .env}"
 : "${OPENAI_API_KEY:?OPENAI_API_KEY missing}"
 : "${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY missing}"
-# Admin auth: ADMIN_TOKEN is the canonical name. JWT_SECRET_KEY is the
-# legacy fallback path (Path X transition). At least one must be set.
+# Admin auth: only ADMIN_TOKEN opens the admin API (32+ random characters);
+# JWT_SECRET_KEY is no longer accepted for it. The app fails closed (every
+# admin route answers 403 without a usable ADMIN_TOKEN), so a weak or missing
+# ADMIN_TOKEN only warns here instead of stopping the whole service.
 if [ -z "${ADMIN_TOKEN:-}" ] && [ -z "${JWT_SECRET_KEY:-}" ]; then
-    echo "ADMIN_TOKEN (or legacy JWT_SECRET_KEY) missing — fix .env" >&2
+    echo "ADMIN_TOKEN and JWT_SECRET_KEY missing — fix .env" >&2
     exit 1
 fi
+_admin_tok="${ADMIN_TOKEN:-}"
+if [ "${#_admin_tok}" -lt 32 ] || [ "$_admin_tok" = "change_me_to_a_long_random_string" ]; then
+    echo "WARNING: ADMIN_TOKEN is unset, the placeholder, or shorter than 32 characters;" \
+         "every admin route will answer 403. Generate one with: openssl rand -base64 32" >&2
+fi
+unset _admin_tok
 
 # Keep PATH sane for any subprocess uvicorn spawns.
 export PATH="$VENV/bin:$PATH"

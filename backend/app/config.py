@@ -20,9 +20,8 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Legacy self-managed JWT secret. Still read at startup so existing .env
-    # files don't break — but no Stage 6+ code path uses it for user auth.
-    # `dependencies/admin.py` reuses it as a shared admin-API token; the
-    # rename to ADMIN_TOKEN is tracked but a soft alias keeps backward compat.
+    # files don't break — but no Stage 6+ code path uses it for user auth,
+    # and it is no longer accepted as the admin-API token (see ADMIN_TOKEN).
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
@@ -35,13 +34,14 @@ class Settings(BaseSettings):
     SUPABASE_PUBLISHABLE_KEY: str = ""
     SUPABASE_SECRET_KEY: str = ""
 
-    # Dedicated admin-API token. Falls back to JWT_SECRET_KEY for transition
-    # so deployments don't break before .env is updated.
+    # Dedicated admin-API token (X-Admin-Token on every admin router). No
+    # JWT_SECRET_KEY fallback. dependencies/admin.py refuses an empty,
+    # placeholder or shorter-than-32-character value, so set a random one.
     ADMIN_TOKEN: str = ""
 
     @property
     def admin_token(self) -> str:
-        return self.ADMIN_TOKEN or self.JWT_SECRET_KEY
+        return self.ADMIN_TOKEN
 
     # Telegram alerting — used by app.services.observability to notify the
     # operator of signup / paid-conversion / cancellation events. Optional;

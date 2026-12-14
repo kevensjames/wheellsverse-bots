@@ -416,7 +416,7 @@ async function init() {
     document.getElementById('userEmail').textContent = me.email;
     applyFeatureFlags();   // re-reveal role-gated UI (e.g. /admin) now that me.is_admin is known
     loadDashboard();  // one consolidated, partial-failure-safe load feeds every card
-    consumePendingInvite();  // if user arrived via ?invite=..., auto-join now
+    consumePendingInvite();  // if user arrived via ?invite=..., show the circle and ask before joining
     // Returning from Stripe Checkout (?premium=success|cancel) — open the Premium
     // page so loadPremium() can show the return note and poll for activation.
     if (new URLSearchParams(location.search).get('premium')) nav('premium');
