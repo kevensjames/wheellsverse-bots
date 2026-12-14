@@ -176,8 +176,11 @@ async function handleVerifyMicro(e, accountId) {
   const form = e.target;
   const a1 = parseInt(form.a1.value, 10);
   const a2 = parseInt(form.a2.value, 10);
-  const errEl = document.getElementById('vErr-' + accountId);
-  const okEl = document.getElementById('vOk-' + accountId);
+  // Status elements are found next to the form: bank.js no longer puts the account id in element ids.
+  const box = form.closest('.bank-micro');
+  const errEl = box && box.querySelector('.bank-micro__err');
+  const okEl = box && box.querySelector('.bank-micro__ok');
+  if (!errEl || !okEl) return;
   errEl.style.display = 'none'; okEl.style.display = 'none';
   try {
     await api(`/bank/${accountId}/verify-micro-deposits`, {
