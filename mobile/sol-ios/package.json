@@ -1,0 +1,19 @@
+{
+  "name": "mysol-ios-wrapper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capacitor wrapper that ships the MySol member web app (frontend/sol) as an iPhone app.",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "npm run build && cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
