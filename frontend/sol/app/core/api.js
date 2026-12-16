@@ -7,12 +7,51 @@
 // callers can use this to bail silently instead of showing an error.
 function _aborted(e) { return !!(e && (e.name === 'AbortError' || e.aborted)); }
 
+// ── Idempotency-Key ──────────────────────────────────────────────────────────
+// The Sol API (wheellsverse-sol, backend/app/core/idempotency.py, _PROTECTED)
+// refuses these writes from a signed-in member with 400 "Idempotency-Key header
+// is required" unless the request carries the header. One key per user action:
+// api() creates it before the first send and keeps it when it re-sends the same
+// request after a token refresh, so the server can tell a re-send from a second
+// payment or join. Keep this list in step with the API's.
+const IDEMPOTENT_ROUTES = [
+  ['POST',  /^\/payments\/initiate$/],
+  ['POST',  /^\/bank\/manual$/],
+  ['POST',  /^\/bank\/link\/exchange$/],
+  ['PATCH', /^\/bank\/[^/]+\/primary$/],
+  ['POST',  /^\/bank\/[^/]+\/verify-micro-deposits$/],
+  ['POST',  /^\/groups$/],
+  ['POST',  /^\/groups\/join-by-code$/],
+  ['POST',  /^\/groups\/[^/]+\/join$/],
+];
+function _needsIdempotencyKey(method, path) {
+  const p = String(path).split('?')[0].replace(/\/+$/, '') || '/';
+  return IDEMPOTENT_ROUTES.some(([m, rx]) => m === method && rx.test(p));
+}
+function _newIdempotencyKey() {
+  const c = (typeof crypto !== 'undefined' && crypto) || null;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === 'function') c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+function _hasHeader(headers, name) {
+  const n = name.toLowerCase();
+  return !!headers && Object.keys(headers).some(k => k.toLowerCase() === n);
+}
+
 async function api(path, opts = {}) {
   // P3 — GET route-loads carry the current route's AbortSignal so navigating away
   // cancels them. Mutations (any non-GET method) never get it and always run to
   // completion; a caller can opt a GET out with { noAbort: true } (e.g. the
   // background unread-badge refresh). An explicit opts.signal always wins.
   const _method = (opts.method || 'GET').toUpperCase();
+  // A protected write gets its key here, once; re-sends below pass opts on, so
+  // they reuse the same key.
+  if (_needsIdempotencyKey(_method, path) && !_hasHeader(opts.headers, 'Idempotency-Key')) {
+    opts = { ...opts, headers: { ...(opts.headers || {}), 'Idempotency-Key': _newIdempotencyKey() } };
+  }
   const _signal = opts.signal
     || (_method === 'GET' && !opts.noAbort && _routeAbort ? _routeAbort.signal : undefined);
   let r;

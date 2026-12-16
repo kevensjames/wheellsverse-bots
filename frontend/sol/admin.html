@@ -917,8 +917,40 @@ async function loadEmailPreview(template) {
 }
 
 // ── API ───────────────────────────────────────────────────────────────────────
+// The Sol API (wheellsverse-sol, backend/app/core/idempotency.py, _PROTECTED)
+// refuses these admin writes with 400 "Idempotency-Key header is required"
+// unless the request carries the header. One key per action, kept when the
+// request is re-sent after a token refresh. Keep in step with the API's list.
+// Declared inside the function, not as a top-level const: a page opened with a
+// stored session calls api() while this script is still loading (showApp()).
+function _adminNeedsIdempotencyKey(method, path) {
+  const routes = [
+    ['POST', /^\/admin\/payouts\/[^/]+\/retry$/],
+    ['POST', /^\/admin\/payouts\/[^/]+\/reissue$/],
+    ['POST', /^\/admin\/payouts\/[^/]+\/mark-returned$/],
+    ['POST', /^\/admin\/payments\/[^/]+\/process$/],
+    ['POST', /^\/admin\/cycles\/[^/]+\/initiate$/],
+  ];
+  const p = String(path).split('?')[0].replace(/\/+$/, '') || '/';
+  return routes.some(([m, rx]) => m === method && rx.test(p));
+}
+function _adminNewIdempotencyKey() {
+  const c = (typeof crypto !== 'undefined' && crypto) || null;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === 'function') c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+
 async function api(path, opts = {}) {
   const epoch = _adminAuthEpoch;
+  const _method = (opts.method || 'GET').toUpperCase();
+  const _h = opts.headers || {};
+  if (_adminNeedsIdempotencyKey(_method, path)
+      && !Object.keys(_h).some(k => k.toLowerCase() === 'idempotency-key')) {
+    opts = { ...opts, headers: { ..._h, 'Idempotency-Key': _adminNewIdempotencyKey() } };
+  }
   const r = await fetch(API + path, {
     ...opts,
     headers: {
