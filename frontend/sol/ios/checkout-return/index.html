@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Back to MySol</title>
+<link rel="icon" href="/sol/assets/sol-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/sol/sol-design-system.css">
+<style>
+body{background:var(--paper);color:var(--ink-900);margin:0;min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:1.5rem;box-sizing:border-box}
+main{max-width:26rem;text-align:center}
+h1{font-size:1.6rem;margin:.5rem 0 .75rem}
+p{line-height:1.5;margin:0 0 1.25rem}
+.open{display:inline-block;padding:.85rem 1.6rem;border-radius:999px;font-weight:600;
+  background:var(--ink-900);color:var(--paper);text-decoration:none}
+.small{font-size:.9rem;opacity:.75;margin-top:1.25rem}
+</style>
+</head>
+<body>
+<!--
+  Stripe Checkout sends iPhone buyers here (the API's IOS_CHECKOUT_RETURN_URL,
+  ?plan=premium|participation&result=success|cancel). The button opens the
+  MySol app with mysol://checkout?plan=…&result=…; the app reloads Plans.
+  Only those two names and values are passed on; anything else is ignored.
+  Later this address becomes a universal link (apple-app-site-association),
+  and iOS opens the app without this page.
+-->
+<main>
+  <img src="/sol/assets/sol-mark.svg" alt="" width="48" height="48">
+  <h1 id="title">Back to MySol</h1>
+  <p id="message">Tap the button to go back to the MySol app.</p>
+  <a class="open" id="open" href="mysol://checkout">Open MySol</a>
+  <p class="small">If nothing happens, open MySol from your home screen. Your plan shows there.</p>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  var plan = q.get('plan');
+  var result = q.get('result');
+  var names = { premium: 'Premium', participation: 'Circle access' };
+  if (!names.hasOwnProperty(plan) || (result !== 'success' && result !== 'cancel')) return;
+  var link = 'mysol://checkout?plan=' + plan + '&result=' + result;
+  document.getElementById('open').setAttribute('href', link);
+  if (result === 'success') {
+    document.getElementById('title').textContent = 'Payment received';
+    document.getElementById('message').textContent =
+      names[plan] + ' turns on in the app in a moment. Tap below to go back.';
+  } else {
+    document.getElementById('title').textContent = 'Checkout closed';
+    document.getElementById('message').textContent =
+      'You left before paying, so nothing was charged.';
+  }
+})();
+</script>
+</body>
+</html>
