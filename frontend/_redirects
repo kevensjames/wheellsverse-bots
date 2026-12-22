@@ -221,3 +221,5 @@
 /blog/20260423-how-to-use-chatgpt-to-make-money-step-by-step.html                /blog/how-to-use-chatgpt-to-make-money-step-by-step.html     301
 /blog/20260423-is-ethereum-a-good-investment-in-2025.html                        /blog/is-ethereum-a-good-investment-in-2025.html             301
 # --- end blog slug migration ---
+
+/app                        /app/index.html             200
