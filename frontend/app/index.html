@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Wheellsverse Hub — Phase 0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#eef0f4; --surface:#ffffff; --surface2:#f7f8fa; --ink:#0f1728; --muted:#5b6b82; --faint:#8a97ad;
+    --line:#e2e6ee; --accent:#4f3fd6; --accent-ink:#fff; --green:#0a7a4b; --green-bg:#e6f4ec;
+    --amber:#9a5b00; --amber-bg:#fef3d9; --rose-bg:#fdeef4; --shadow:0 8px 30px rgba(15,23,40,.07);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#0a0e17; --surface:#141a29; --surface2:#1a2236; --ink:#eef1f7; --muted:#a6b0c2; --faint:#7c8aa0; --line:#26314d; --accent:#8b7cff; --accent-ink:#0f0c2e; --green:#4ade9e; --green-bg:#123527; --amber:#fbbf24; --amber-bg:#3a2e0a; --rose-bg:#3a1a2b; --shadow:0 8px 30px rgba(0,0,0,.35)}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.02em}
+
+  /* ============ APP SHELL ============ */
+  .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh;max-width:1440px;margin:0 auto}
+  /* Sidebar */
+  .side{background:var(--surface);border-right:1px solid var(--line);padding:20px 14px 28px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 0}
+  .brand-mark{width:38px;height:38px;border-radius:11px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+  @media (prefers-color-scheme: dark){.brand-mark{background:#eef1f7;color:#0a0e17}}
+  .brand b{font-size:15px;line-height:1.1;display:block}
+  .brand span{font-size:11px;color:var(--muted);display:block}
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .side nav a{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:14px;font-weight:600;padding:10px 10px;border-radius:10px;color:var(--muted);min-height:40px}
+  .side nav a.active{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+  .side nav a:hover{color:var(--ink)}
+  .side nav svg{flex:none;opacity:.85}
+  .nav-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:0 10px;margin-bottom:6px}
+  .side-card{margin-top:auto;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .side-card b{font-size:13px}
+  .side-card p{margin:6px 0 10px;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .account{display:flex;gap:10px;align-items:center;padding:10px 6px 0;border-top:1px solid var(--line)}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#4f3fd6,#0ea5a4);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+  .account b{font-size:13px;display:block;line-height:1.2}
+  .account span{font-size:12px;color:var(--muted)}
+
+  /* Main */
+  .main{padding:22px 26px 56px;min-width:0}
+  .topbar{display:none}
+  .crumb{font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .crumb .mono{font-size:12px;background:var(--surface);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
+  .hero{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-top:12px}
+  .hero h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.03em;margin:0;max-width:620px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p.lede{margin:10px 0 0;color:var(--muted);font-size:16px;max-width:620px}
+  .phase-badge{flex:none;background:var(--ink);color:var(--surface);border-radius:16px;padding:14px 16px;min-width:168px}
+  @media (prefers-color-scheme: dark){.phase-badge{background:#eef1f7;color:#0a0e17}}
+  .phase-badge .mono{font-size:11px;opacity:.7}
+  .phase-badge b{display:block;font-size:18px;margin-top:2px}
+  .phase-badge span{font-size:12px;opacity:.75}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .stat b{font-size:24px;letter-spacing:-.02em;display:block;line-height:1}
+  .stat span{font-size:12.5px;color:var(--muted)}
+
+  /* Phase 0 strip */
+  .phase0{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+  .phase0-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+  .phase0 h2{font-size:16px;margin:0}
+  .phase0-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  .checklist{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin-top:14px;list-style:none;padding:0}
+  .checklist li{display:flex;gap:10px;font-size:14px;padding:8px 0;border-top:1px dashed var(--line)}
+  .check{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+  .check.done{background:var(--green-bg);color:var(--green)}
+  .check.todo{background:var(--amber-bg);color:var(--amber)}
+  .checklist small{display:block;color:var(--muted);font-size:12.5px}
+
+  /* Filters */
+  .section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:30px 0 14px;flex-wrap:wrap}
+  .section-head h2{font-size:22px;letter-spacing:-.02em;margin:0}
+  .section-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filters button{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px}
+  .filters button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+  @media (prefers-color-scheme: dark){.filters button[aria-pressed="true"]{background:#eef1f7;color:#0a0e17;border-color:#eef1f7}}
+
+  /* Product grid */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c,#888)}
+  .card[hidden]{display:none}
+  .card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .prod{display:flex;gap:12px;align-items:center;min-width:0}
+  .icon{width:46px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--c) 14%, var(--surface));display:grid;place-items:center;flex:none;font-size:22px}
+  .prod h3{margin:0;font-size:17px;line-height:1.15}
+  .prod .route{font-size:12px;color:var(--muted)}
+  .pill{flex:none;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:5px 9px;border-radius:999px;white-space:nowrap}
+  .pill.live{background:var(--green-bg);color:var(--green)}
+  .pill.build{background:var(--amber-bg);color:var(--amber)}
+  .pill.new{background:#e9e6ff;color:#4f3fd6}
+  @media (prefers-color-scheme: dark){.pill.new{background:#2a2360;color:#bdb2ff}}
+  .pill.hold{background:var(--rose-bg);color:#b4234d}
+  @media (prefers-color-scheme: dark){.pill.hold{color:#fda4c0}}
+  .card .one{font-size:14.5px;margin:0;color:var(--ink)}
+  .card .does{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .card .does li{font-size:13.5px;color:var(--muted);padding-left:18px;position:relative}
+  .card .does li::before{content:"—";position:absolute;left:0;color:var(--faint)}
+  .price{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+  .price b{font-size:14px}
+  .price span{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  .btn{appearance:none;border:0;font:inherit;font-weight:800;font-size:13.5px;padding:10px 16px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;justify-content:center}
+  .btn.primary{background:var(--ink);color:var(--surface)}
+  @media (prefers-color-scheme: dark){.btn.primary{background:#eef1f7;color:#0a0e17}}
+  .btn.ghost{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn.on{background:var(--green-bg);color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+  .card.featured{grid-column:1/-1;background:linear-gradient(120deg,var(--surface) 55%, color-mix(in srgb,#d97706 10%, var(--surface)))}
+  .card.featured .cols{display:grid;grid-template-columns:1.2fr .8fr;gap:20px}
+  .loop-list{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .loop-list b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .loop-list ol{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+
+  /* Billing + roadmap */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .panel h3{margin:0;font-size:16px}
+  .panel>p{margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+  .bill-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px dashed var(--line);font-size:14px}
+  .bill-row:first-of-type{margin-top:10px}
+  .bill-row span{color:var(--muted);font-size:13px}
+  .road{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column}
+  .road li{display:flex;gap:12px;padding:10px 0;border-top:1px dashed var(--line);font-size:14px}
+  .road li:first-child{border-top:0}
+  .road .n{width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+  .road li.now .n{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .road small{display:block;color:var(--muted);font-size:12.5px}
+  .road b{font-size:14px}
+
+  /* Decisions */
+  .decisions{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .decision{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .decision .mono{font-size:11px;color:var(--accent);font-weight:700}
+  .decision h3{margin:6px 0 6px;font-size:15.5px}
+  .decision p{margin:0;font-size:13.5px;color:var(--muted)}
+  .decision .rec{margin-top:10px;font-size:13px;background:var(--surface2);border-radius:10px;padding:10px 12px}
+  .foot{margin-top:28px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+
+  /* View toggle */
+  .viewtoggle{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .viewtoggle button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--muted);min-height:36px}
+  .viewtoggle button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+  @media (prefers-color-scheme: dark){.viewtoggle button[aria-pressed="true"]{background:#eef1f7;color:#0a0e17}}
+  .admin-strip{display:none;background:#111827;color:#f9fafb;border-radius:16px;padding:16px 18px;margin-top:16px}
+  @media (prefers-color-scheme: dark){.admin-strip{background:#eef1f7;color:#0a0e17}}
+  .admin-strip.show{display:block}
+  .admin-strip b{font-size:14px}
+  .admin-strip p{margin:4px 0 0;font-size:13px;opacity:.8}
+  .admin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .admin-grid div{background:rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;font-size:13px}
+  @media (prefers-color-scheme: dark){.admin-grid div{background:rgba(0,0,0,.06)}}
+  .admin-grid b{display:block;font-size:16px}
+
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .side{display:none}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:16px;position:sticky;top:10px;z-index:5}
+    .topbar .brand{padding:0}
+    .main{padding:14px 14px 48px}
+    .hero{flex-direction:column}
+    .phase-badge{width:100%}
+    .stats{grid-template-columns:1fr 1fr}
+    .grid,.two,.decisions,.checklist{grid-template-columns:1fr}
+    .card.featured .cols{grid-template-columns:1fr}
+    .admin-grid{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ===== SIDEBAR : the hub shell ===== -->
+  <aside class="side" aria-label="Wheellsverse hub navigation">
+    <div class="brand">
+      <div class="brand-mark">W</div>
+      <div><b>Wheellsverse</b><span>wheellsverse.com</span></div>
+    </div>
+    <div>
+      <div class="nav-label">Hub</div>
+      <nav>
+        <a href="#app" class="active"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> My apps <span class="mono" style="margin-left:auto;font-size:11px">/app</span></a>
+        <a href="#billing"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Billing <span class="mono" style="margin-left:auto;font-size:11px">/billing</span></a>
+        <a href="#roadmap"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 15c3-2 5 1 8-1s5 1 8-1V5c-3 2-5-1-8 1S7 7 4 5"/></svg> Roadmap</a>
+        <a href="#decisions"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg> Decisions <span style="margin-left:auto;background:var(--amber-bg);color:var(--amber);font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px">4</span></a>
+      </nav>
+    </div>
+    <div>
+      <div class="nav-label">Products</div>
+      <nav>
+        <a href="#sol">SOL <span class="mono" style="margin-left:auto;font-size:11px">/sol</span></a>
+        <a href="#groundbell">Groundbell <span class="mono" style="margin-left:auto;font-size:11px">/groundbell</span></a>
+        <a href="#autopilot">Autopilot <span class="mono" style="margin-left:auto;font-size:11px">/autopilot</span></a>
+        <a href="#kai">KAI <span class="mono" style="margin-left:auto;font-size:11px">/kai</span></a>
+        <a href="#siteboost">SiteBoost <span class="mono" style="margin-left:auto;font-size:11px">/siteboost</span></a>
+        <a href="#nexora">Nexora <span class="mono" style="margin-left:auto;font-size:11px">/nexora</span></a>
+        <a href="#nurtelle">Nurtelle <span class="mono" style="margin-left:auto;font-size:11px">/nurtelle</span></a>
+      </nav>
+    </div>
+    <div class="side-card">
+      <b>Phase 0 — this page</b>
+      <p>Hub shell + product cards. Login, billing and rooms wire up in Phases 1–2. Nothing here charges anyone yet.</p>
+      <a class="btn ghost" href="#phase0" style="width:100%">See Phase 0 checklist</a>
+    </div>
+    <div class="account">
+      <div class="avatar">KW</div>
+      <div><b>Kevens Wheeler</b><span>Owner · Admin</span></div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main" id="app">
+    <div class="topbar">
+      <div class="brand"><div class="brand-mark">W</div><div><b>Wheellsverse</b><span>/app</span></div></div>
+      <span class="pill build">Phase 0</span>
+    </div>
+
+    <div class="crumb"><span>wheellsverse.com</span> <span aria-hidden="true">/</span> <span class="mono">app</span> <span>· Client dashboard preview</span></div>
+
+    <div class="hero">
+      <div>
+        <h1>One login. <em>Every tool</em> your business runs on.</h1>
+        <p class="lede">This is the hub shell from your One App plan (Dec 21). Click a live product to go straight in. Everything else shows its real status — in build means in build.</p>
+      </div>
+      <div class="phase-badge">
+        <span class="mono">CURRENT PHASE</span>
+        <b>Phase 0 — Shell</b>
+        <span>Days 1–3 · Foundations</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap">
+      <div class="viewtoggle" role="group" aria-label="Preview as">
+        <button type="button" id="viewClient" aria-pressed="true">Client view</button>
+        <button type="button" id="viewAdmin" aria-pressed="false">Admin view</button>
+      </div>
+      <span style="font-size:13px;color:var(--muted)">Admin view is your /admin — all products, health and blockers in one place.</span>
+    </div>
+
+    <div class="admin-strip" id="adminStrip" role="region" aria-label="Admin summary">
+      <b>Admin — Kevens only</b>
+      <p>What needs you across the whole hub right now. Full admin board arrives in Phase 1.</p>
+      <div class="admin-grid">
+        <div><b>1 blocker</b>Domain email (no MX) — blocks signups &amp; Claude for Startups</div>
+        <div><b>Jan 1, 2027</b>groundbell.com verification deadline</div>
+        <div><b>4 decisions</b>Autopilot price · Nurtelle job · Bundle · Phase 2 first</div>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Hub summary">
+      <div class="stat"><b>2</b><span>Products live now</span></div>
+      <div class="stat"><b>3</b><span>In build</span></div>
+      <div class="stat"><b>1</b><span>New — Autopilot</span></div>
+      <div class="stat"><b>1</b><span>Awaiting definition — Nurtelle</span></div>
+    </div>
+
+    <!-- Phase 0 checklist -->
+    <section class="phase0" id="phase0">
+      <div class="phase0-head">
+        <div><h2>Phase 0 checklist</h2><p>From the plan — days 1–3. This page ticks two of the four.</p></div>
+        <span class="pill build">2 of 4 done</span>
+      </div>
+      <ul class="checklist">
+        <li><span class="check done">✓</span><div><b>Hub shell at /app</b><small>This page — sidebar, dashboard, product rooms map.</small></div></li>
+        <li><span class="check done">✓</span><div><b>Product cards with honest status</b><small>SOL + Groundbell live links. The rest show their real status — no fake “live”.</small></div></li>
+        <li><span class="check todo">!</span><div><b>Fix domain email (MX records)</b><small>No MX on wheellsverse.com / mysolcircle.com yet. Blocks everything — do first. Needs you, ~15 min.</small></div></li>
+        <li><span class="check todo">!</span><div><b>Remove the “0 products shipped” counters</b><small>Still on the public KAI page. Replace with this hub as the home.</small></div></li>
+      </ul>
+    </section>
+
+    <!-- Products -->
+    <div class="section-head">
+      <div><h2>Your products</h2><p>Tap a card’s button — live products open, the rest join the waitlist for that room.</p></div>
+      <div class="filters" role="group" aria-label="Filter products">
+        <button type="button" data-filter="all" aria-pressed="true">All · 7</button>
+        <button type="button" data-filter="live" aria-pressed="false">Live · 2</button>
+        <button type="button" data-filter="build" aria-pressed="false">In build · 3</button>
+        <button type="button" data-filter="new" aria-pressed="false">New · 1</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid">
+
+      <!-- SOL -->
+      <article class="card" id="sol" data-status="live" style="--c:#7c5cff">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true">◉</div><div><h3>SOL</h3><span class="route mono">wheellsverse.com/sol</span></div></div>
+          <span class="pill live">Live</span>
+        </div>
+        <p class="one">Savings circles — save together, take turns receiving the pool.</p>
+        <ul class="does">
+          <li>Create or join a circle, track who paid and whose turn it is</li>
+          <li>Premium removes friction for circle owners</li>
+        </ul>
+        <div class="price">
+          <div><b>Free to join</b><span>Premium $14.99/mo · 10% fee per payout</span></div>
+          <a class="btn primary" href="https://wheellsverse.com/sol" target="_blank" rel="noopener">Open SOL →</a>
+        </div>
+      </article>
+
+      <!-- Groundbell -->
+      <article class="card" id="groundbell" data-status="live" style="--c:#e85d2b">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e85d2b" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 003.4 0"/></svg></div><div><h3>Groundbell</h3><span class="route mono">/groundbell · groundbell.com</span></div></div>
+          <span class="pill live">Live</span>
+        </div>
+        <p class="one">Ranked A / B / C permit leads for contractors, delivered every Monday.</p>
+        <ul class="does">
+          <li>Live today: Taunton + Easton (North Attleborough refreshing)</li>
+          <li>Free sample first — no card. House numbers hidden, no homeowner phones</li>
+        </ul>
+        <div class="price">
+          <div><b>From $99/mo</b><span>Pro $199 · Team $399 · Founding 50% off for 3 months</span></div>
+          <a class="btn primary" href="https://groundbell.com" target="_blank" rel="noopener">Open Groundbell →</a>
+        </div>
+      </article>
+
+      <!-- Autopilot — featured -->
+      <article class="card featured" id="autopilot" data-status="new" style="--c:#d97706">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3h0a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5h0a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9v0a1.7 1.7 0 001.5 1h.2a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z"/></svg></div><div><h3>Company Autopilot</h3><span class="route mono">/autopilot · NEW STARTUP</span></div></div>
+          <span class="pill new">New · Concept</span>
+        </div>
+        <div class="cols">
+          <div>
+            <p class="one"><b>Your company, run on rails.</b> AI does the repeat work — you approve what matters. It’s the system already running Wheellsverse, packaged for other companies.</p>
+            <p style="font-size:13.5px;color:var(--muted);margin:10px 0 0">Rule before it sells: it runs Wheellsverse itself for 30 days first. Your own dashboard is the demo. MVP is Phase 3.</p>
+          </div>
+          <div class="loop-list">
+            <b>The 5 loops</b>
+            <ol>
+              <li>Morning brief — inbox, calendar, tasks, money</li>
+              <li>Lead loops — find, rank, draft outreach</li>
+              <li>Content loops — drafts on schedule</li>
+              <li>Money watch — failures &amp; due bills only</li>
+              <li>Startup radar — weekly, silent unless strong</li>
+            </ol>
+          </div>
+        </div>
+        <div class="price">
+          <div><b>Proposed: $499 setup + $149/mo</b><span>Pro $299/mo adds lead + content loops · Needs your approval</span></div>
+          <button class="btn ghost waitlist" type="button">Join Autopilot waitlist</button>
+        </div>
+      </article>
+
+      <!-- KAI -->
+      <article class="card" id="kai" data-status="build" style="--c:#0ea5a4">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true">✦</div><div><h3>KAI</h3><span class="route mono">/kai</span></div></div>
+          <span class="pill build">In build</span>
+        </div>
+        <p class="one">AI companion and operator console — the central hub for Wheellsverse.</p>
+        <ul class="does">
+          <li>Chat, tools, voice and visual creation in one place</li>
+          <li>Status: v2 built, not deployed yet — Phase 2 room</li>
+        </ul>
+        <div class="price">
+          <div><b>Price not set</b><span>Set when the /kai room ships</span></div>
+          <button class="btn ghost waitlist" type="button">Join waitlist</button>
+        </div>
+      </article>
+
+      <!-- SiteBoost -->
+      <article class="card" id="siteboost" data-status="build" style="--c:#2563eb">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true">↗</div><div><h3>SiteBoost</h3><span class="route mono">/siteboost</span></div></div>
+          <span class="pill build">In build</span>
+        </div>
+        <p class="one">Website services — clients see their site, requests and invoices in one room.</p>
+        <ul class="does">
+          <li>Sales page built (internal) — visitor price not set yet</li>
+          <li>Client room is a Phase 2 candidate — your pick vs KAI</li>
+        </ul>
+        <div class="price">
+          <div><b>Price not set</b><span>You set it in the owner area</span></div>
+          <button class="btn ghost waitlist" type="button">Join waitlist</button>
+        </div>
+      </article>
+
+      <!-- Nexora -->
+      <article class="card" id="nexora" data-status="build" style="--c:#db2777">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true">◆</div><div><h3>Nexora</h3><span class="route mono">/nexora</span></div></div>
+          <span class="pill build">In build</span>
+        </div>
+        <p class="one">Subscriptions, tips and paid content — a dashboard for creators.</p>
+        <ul class="does">
+          <li>Dashboard shell planned for Phase 2</li>
+          <li>No verified public page yet — card stays “in build” until it ships</li>
+        </ul>
+        <div class="price">
+          <div><b>Price not set</b><span>Set at launch</span></div>
+          <button class="btn ghost waitlist" type="button">Join waitlist</button>
+        </div>
+      </article>
+
+      <!-- Nurtelle -->
+      <article class="card" id="nurtelle" data-status="hold" style="--c:#65a30d">
+        <div class="card-top">
+          <div class="prod"><div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#65a30d" stroke-width="2"><path d="M12 22v-8M12 14C12 9 9 5 4 5c0 5 3 9 8 9zM12 11c0-4 2.5-7 8-7 0 4.5-2.5 8-8 7z"/></svg></div><div><h3>Nurtelle</h3><span class="route mono">/nurtelle</span></div></div>
+          <span class="pill hold">Needs definition</span>
+        </div>
+        <p class="one">Room reserved — this one doesn’t get built until its one job is named.</p>
+        <ul class="does">
+          <li>Per the plan: define the one job in one sentence first</li>
+          <li>That sentence is one of your 4 decisions below</li>
+        </ul>
+        <div class="price">
+          <div><b>No price yet</b><span>Blocked on definition, not on code</span></div>
+          <a class="btn ghost" href="#decisions">Answer below ↓</a>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Billing + Roadmap -->
+    <div class="two" id="billing">
+      <section class="panel">
+        <h3>One bill — /billing</h3>
+        <p>Phase 1 wires one Stripe customer portal here. This is what a client will see: every product, one place, cancel per product.</p>
+        <div class="bill-row"><div>SOL Premium <span>· if subscribed</span></div><b>$14.99/mo</b></div>
+        <div class="bill-row"><div>Groundbell Starter <span>· founding 50% off first 3 mo</span></div><b>$99/mo</b></div>
+        <div class="bill-row"><div>Company Autopilot <span>· proposed, not approved</span></div><b>$149/mo</b></div>
+        <div class="bill-row"><div>Wheellsverse Suite <span>· any 2 products, proposed</span></div><b>−15%</b></div>
+        <p style="margin-top:12px;font-size:12.5px">Target stack for a business client: Groundbell $99 + Autopilot $149 = <b style="color:var(--ink)">$248/mo</b> — vs $99 alone. That’s the Suite logic.</p>
+      </section>
+
+      <section class="panel" id="roadmap">
+        <h3>Build order</h3>
+        <p>Each phase ships on its own. Wrap first, don’t rewrite — working apps stay where they are.</p>
+        <ol class="road">
+          <li class="now"><span class="n">0</span><div><b>Foundations — you are here</b><small>Email fix · hub shell · product cards</small></div></li>
+          <li><span class="n">1</span><div><b>Billing + entitlements</b><small>Week 1–2 · Stripe portal at /billing, access checks in SOL + Groundbell</small></div></li>
+          <li><span class="n">2</span><div><b>Product rooms</b><small>Week 2–4 · SiteBoost room, KAI console, Nexora shell</small></div></li>
+          <li><span class="n">3</span><div><b>Autopilot MVP</b><small>Week 4–6 · Morning brief + money watch + lead loop, Wheellsverse as beta client</small></div></li>
+          <li><span class="n">4</span><div><b>Sell the Suite</b><small>Week 6+ · Autopilot landing + bundle offer</small></div></li>
+        </ol>
+      </section>
+    </div>
+
+    <!-- Decisions -->
+    <div class="section-head" id="decisions">
+      <div><h2>Your 4 decisions only</h2><p>Everything else in Phase 0–1 is agent work. These four need you — recommendations included.</p></div>
+    </div>
+    <div class="decisions">
+      <div class="decision"><span class="mono">DECISION 01</span><h3>Autopilot name + price?</h3><p>Keep “Company Autopilot”? Price as proposed, or change it before any landing page is written?</p><div class="rec"><b>Proposed:</b> $499 setup + $149/mo · Pro $299/mo</div></div>
+      <div class="decision"><span class="mono">DECISION 02</span><h3>Nurtelle’s one job — in one sentence?</h3><p>Its room, price and build all wait on this. One sentence: who it’s for and what it does.</p><div class="rec"><b>Until then:</b> card stays “Needs definition” — honestly.</div></div>
+      <div class="decision"><span class="mono">DECISION 03</span><h3>Bundle discount?</h3><p>The Suite offer that makes a Groundbell client one click from Autopilot.</p><div class="rec"><b>Proposed:</b> any 2 products −15% · Autopilot clients get Startup Radar free</div></div>
+      <div class="decision"><span class="mono">DECISION 04</span><h3>Phase 2 first: SiteBoost or KAI?</h3><p>Only one gets the first real client room. SiteBoost is closer to revenue; KAI is the flagship.</p><div class="rec"><b>Pick one</b> and the other goes second — no split effort.</div></div>
+    </div>
+
+    <p class="foot">Wheellsverse Hub — Phase 0 preview · Built from the One App plan, Dec 21, 2026 · Statuses are as verified in that plan: SOL and Groundbell live, everything else in build until it verifiably ships.<br>Next step: fix domain email, then say “start Phase 1” for billing + entitlements.</p>
+  </main>
+</div>
+
+<script>
+(function(){
+  // Product filter
+  var btns = document.querySelectorAll('[data-filter]');
+  var cards = document.querySelectorAll('#grid .card');
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      btns.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      b.setAttribute('aria-pressed','true');
+      var f = b.getAttribute('data-filter');
+      cards.forEach(function(c){
+        c.hidden = !(f==='all' || c.getAttribute('data-status')===f);
+      });
+    });
+  });
+  // Waitlist toggles (in-session only)
+  document.querySelectorAll('.waitlist').forEach(function(b){
+    b.addEventListener('click', function(){
+      var on = b.classList.toggle('on');
+      b.textContent = on ? '✓ On the waitlist' : b.textContent.replace('✓ On the waitlist','Join waitlist');
+      if(on && b.textContent.indexOf('Autopilot')>-1){ b.textContent='✓ On the Autopilot waitlist'; }
+      if(!on){ b.textContent = b.closest('#autopilot') ? 'Join Autopilot waitlist' : 'Join waitlist'; }
+    });
+  });
+  // Client / Admin view toggle
+  var vc=document.getElementById('viewClient'), va=document.getElementById('viewAdmin'), strip=document.getElementById('adminStrip');
+  function setView(admin){
+    vc.setAttribute('aria-pressed', String(!admin));
+    va.setAttribute('aria-pressed', String(admin));
+    strip.classList.toggle('show', admin);
+  }
+  vc.addEventListener('click', function(){ setView(false); });
+  va.addEventListener('click', function(){ setView(true); });
+})();
+</script>
+</body>
+</html>
