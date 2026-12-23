@@ -79,9 +79,9 @@ DELIVERABLES: Dict[str, Dict[str, str]] = {
         "body": "Your complete bundle: {url}\n\nIncludes Prompt Bible, AI Income Course, Social Templates, Crypto Toolkit, Automation Guide, and the Resource Vault bonus.",
     },
     "prompt_bible": {
-        "subject": "Your Prompt Bible — 10,000 Prompts",
+        "subject": "Your Prompt Bible: 200 prompts",
         "url_env": "DELIVERY_URL_PROMPT_BIBLE",
-        "body": "Here's your Prompt Bible: {url}\n\n10,000 copy-paste prompts across 20 categories.",
+        "body": "Here's your Prompt Bible: {url}\n\n200 copy-paste prompts in 20 categories.",
     },
     "ai_course": {
         "subject": "Your AI Income Blueprint — Access",
@@ -91,7 +91,7 @@ DELIVERABLES: Dict[str, Dict[str, str]] = {
     "social_templates": {
         "subject": "Your Social Media Template Pack",
         "url_env": "DELIVERY_URL_SOCIAL_TEMPLATES",
-        "body": "365 ready-to-post templates: {url}\n\nFacebook + Instagram, covering AI/income/crypto niches.",
+        "body": "Here are your 60 social media posts: {url}\n\nFor Instagram, LinkedIn and Twitter. Open the CSV file in Excel, Numbers or Google Sheets.",
     },
     "crypto_toolkit": {
         "subject": "Your Crypto Starter Toolkit",
