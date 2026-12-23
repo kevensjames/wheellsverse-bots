@@ -360,7 +360,7 @@ So I built a fix you can look at:
 
 That's a working preview, not a mockup. SSL on, mobile-first, fast. Yours to keep either way.
 
-If you'd want me to put this live on your own domain with email + hosting included, I do the fix for $297 one-time, $49/mo to keep it running. Most customers see a noticeable bounce-rate drop within a week.
+If you'd want me to put this live on your own domain with email + hosting included, I do the fix for $297 one-time, $49/mo to keep it running.
 
 No pressure — the preview is yours regardless. Reply if you want to talk.
 
