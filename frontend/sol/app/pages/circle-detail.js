@@ -23,6 +23,13 @@ async function showGroup(id) {
     const netPayout = Math.round(g.contribution_cents * g.max_members * (1 - (g.fee_bps || 0) / 10000));
     // Private indicator — the design-system marker (was the legacy .badge-gold pill).
     const privMark = g.is_private ? ' <span title="Private" aria-label="Private">🔒</span>' : '';
+    // Powered-by badge (core/badge.js): shows unless the circle OWNER is
+    // Premium. owner_is_premium is not in the group payload yet — absent
+    // means show, the safe default (see docs: badge removal is a Premium perk).
+    const ownerPrem = !!g.owner_is_premium;
+    const badgePage = SolBadge.poweredBy({ medium: 'circle_page', ownerIsPremium: ownerPrem });
+    const badgeInvite = SolBadge.poweredBy({ medium: 'invite', ownerIsPremium: ownerPrem });
+    const badgePayout = SolBadge.poweredBy({ medium: 'payout_confirmation', ownerIsPremium: ownerPrem });
 
     // Cycle status card (shown when group is active and has a cycle)
     let cycleSection = '';
@@ -41,6 +48,7 @@ async function showGroup(id) {
         <div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Contributions collected this cycle"><div class="pbar__fill" style="width:${pct}%"></div></div>
         <div class="cdetail__cycle-meta">${Math.round(paid)} of ${esc(g.max_members)} contributions collected</div>
         ${myPaymentHtml}${recipientBanner}
+        ${badgePayout ? `<div class="cdetail__payout-badge">${badgePayout}</div>` : ''}
       </div>`;
     }
 
@@ -59,6 +67,7 @@ async function showGroup(id) {
           <button type="button" class="btn btn-primary btn--sm" onclick="copyInvite('${esc(g.id)}')">Copy</button>
         </div>
         <div class="cdetail__invite-code">Code: <code>${esc(g.invite_code)}</code></div>
+        ${badgeInvite ? `<div class="cdetail__invite-badge">${badgeInvite}</div>` : ''}
       </div>
     ` : '';
 
@@ -103,7 +112,8 @@ async function showGroup(id) {
               </tr>`).join('') : '<tr><td colspan="4" class="empty">No members yet</td></tr>'}
           </tbody>
         </table>
-      </div>`;
+      </div>
+      ${badgePage ? `<div class="sol-badge-wrap">${badgePage}</div>` : ''}`;
   } catch (e) { if (_aborted(e)) return; el.innerHTML = `<div class="empty"><p>Couldn't load this circle.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('groups')">Back to circles</button></div>`; }
 }
 

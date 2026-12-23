@@ -200,6 +200,7 @@ function benefitsCard() {
     { ic:'ic-score',     t:'Advanced savings insights', d:'A clearer view of your progress and trust score over time.' },
     { ic:'ic-goals',     t:'Enhanced planning tools',   d:'More detail as you plan toward your savings goals.' },
     { ic:'ic-community', t:'Priority member support',   d:'Get help faster when you need a hand.' },
+    { ic:'ic-circles',   t:'No “Powered by SOL” badge', d:'Your circle pages, invites, and payout notices carry no SOL branding.' },
   ];
   return `<div class="side-card">
     <h3>What's included</h3>
@@ -214,7 +215,7 @@ function planComparison() {
     <h3>Free vs Premium</h3>
     <div class="prem-compare">
       <div class="prem-compare__col"><div class="prem-compare__h">Free</div><ul><li>Create &amp; join circles</li><li>Track contributions &amp; payouts</li><li>Savings goals</li><li>Identity verification</li></ul></div>
-      <div class="prem-compare__col prem-compare__col--pro"><div class="prem-compare__h">Premium</div><ul><li>Everything in Free</li><li>Enhanced recommendations</li><li>Advanced insights &amp; planning</li><li>Priority support</li></ul></div>
+      <div class="prem-compare__col prem-compare__col--pro"><div class="prem-compare__h">Premium</div><ul><li>Everything in Free</li><li>Enhanced recommendations</li><li>Advanced insights &amp; planning</li><li>Priority support</li><li>No “Powered by SOL” branding</li></ul></div>
     </div>
     <p class="hint-muted">Cancel anytime — you keep Premium through the current billing period.</p>
   </div>`;
