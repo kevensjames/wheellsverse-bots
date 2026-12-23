@@ -685,3 +685,15 @@ td{padding:.75rem 1rem;border-top:1px solid var(--line)}
 .admin-fld--check{display:flex;align-items:center;gap:.5rem}
 .admin-fld--check input{width:auto}
 .admin-fld--check>span{margin:0;font-size:.85rem;color:var(--ink-900)}
+
+/* ── Powered-by badge (core/badge.js) ────────────────────────────────────── */
+.sol-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .75rem;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink-900);text-decoration:none}
+.sol-badge:hover{border-color:var(--sol-300)}
+.sol-badge__mark{display:block;flex:none}
+.sol-badge__txt{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.sol-badge__pre{font-size:.56rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.sol-badge__name{font-size:.8rem;white-space:nowrap}
+.sol-badge__name strong{color:var(--sol-600)}
+.sol-badge-wrap{display:flex;justify-content:center;margin-top:1.25rem}
+.cdetail__invite-badge{margin-top:.75rem}
+.cdetail__payout-badge{margin-top:.75rem}
