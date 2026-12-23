@@ -142,7 +142,13 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
 @keyframes slide-in{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
 
 @media(max-width:768px){
-  .sidebar{transform:translateX(-100%)}
+  body{flex-direction:column}
+  .sidebar{position:sticky;bottom:auto;width:100%;flex-direction:row;overflow-x:auto;padding:8px;border-right:none;border-bottom:1px solid var(--border)}
+  .sidebar-logo,.sidebar-avatar,.nav-section{display:none}
+  .nav-item{width:auto;flex-shrink:0;margin:0;white-space:nowrap}
+  .sidebar-footer{margin:0;padding:0;border-top:none;flex-shrink:0}
+  .logout-btn{white-space:nowrap}
+  .topbar{position:static}
   .main{margin-left:0}
   .stats-grid{grid-template-columns:1fr 1fr}
   .two-col{grid-template-columns:1fr}
@@ -554,12 +560,13 @@ async function hiddenAuthAndBoot() {
 
 // ── PAGE NAVIGATION ───────────────────────────────────────────────────────────
 function showPage(name) {
-  document.querySelectorAll('[id^="page-"]').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.content > [id^="page-"]').forEach(el => el.style.display = 'none');
   const pg = document.getElementById('page-' + name);
   if (pg) pg.style.display = 'block';
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el =>
+    el.classList.toggle('active', el.getAttribute('onclick') === "showPage('" + name + "')"));
   document.getElementById('page-title').textContent =
-    name.charAt(0).toUpperCase() + name.slice(1).replace(/-/g, ' ');
+    name === 'upload' ? 'Write a post' : name.charAt(0).toUpperCase() + name.slice(1);
   if (name === 'earnings')    loadEarnings();
   if (name === 'subscribers') loadSubscribers();
   if (name === 'analytics')   loadAnalytics();
