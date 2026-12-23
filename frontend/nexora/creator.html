@@ -190,7 +190,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
       <button type="submit" class="auth-btn" id="reg-btn">Create Account →</button>
     </form>
     <p style="text-align:center;font-size:.75rem;color:var(--text3);margin-top:20px">
-      <a href="index.html" style="color:var(--cyan);text-decoration:none">← Back to NEXORA</a>
+      <a href="/nexora" style="color:var(--cyan);text-decoration:none">← Back to NEXORA</a>
     </p>
   </div>
 </div>
@@ -207,21 +207,15 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
   </div>
   <div class="nav-section">Main</div>
   <button type="button" class="nav-item active" onclick="showPage('overview')"><span class="ic">📊</span> Overview</button>
-  <button type="button" class="nav-item" onclick="showPage('upload')"><span class="ic">📤</span> Upload Content</button>
-  <a class="nav-item" href="live.html"><span class="ic">🔴</span> Go Live</a>
-  <button type="button" class="nav-item" onclick="showPage('messages')">
-    <span class="ic">💬</span> Messages
-    <span id="unread-badge" style="display:none;background:var(--red);color:#fff;font-size:.65rem;padding:2px 7px;border-radius:10px;margin-left:auto"></span>
-  </button>
+  <button type="button" class="nav-item" onclick="showPage('upload')"><span class="ic">✍️</span> Write a post</button>
   <div class="nav-section">Money</div>
   <button type="button" class="nav-item" onclick="showPage('earnings')"><span class="ic">💰</span> Earnings</button>
   <button type="button" class="nav-item" onclick="showPage('subscribers')"><span class="ic">👥</span> Subscribers</button>
   <button type="button" class="nav-item" onclick="showPage('analytics')"><span class="ic">📈</span> Analytics</button>
   <div class="nav-section">Account</div>
   <button type="button" class="nav-item" onclick="showPage('settings')"><span class="ic">⚙️</span> Settings</button>
-  <a class="nav-item" href="index.html"><span class="ic">←</span> Back to Site</a>
+  <a class="nav-item" href="/nexora"><span class="ic">←</span> Back to Site</a>
   <div class="sidebar-footer">
-    <button type="button" class="payout-btn" onclick="showPage('payouts')">💸 Request Payout</button>
     <button type="button" class="logout-btn" onclick="doLogout()">Sign Out</button>
   </div>
 </aside>
@@ -231,7 +225,6 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
   <div class="topbar">
     <div class="page-title" id="page-title">Overview</div>
     <div style="display:flex;align-items:center;gap:12px">
-      <a class="badge-live" href="live.html">🔴 Go Live</a>
       <span id="topbar-date" style="font-size:.8rem;color:var(--text2)"></span>
     </div>
   </div>
@@ -258,67 +251,33 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
         <div class="stat-card">
           <div class="stat-label">Pending Payout</div>
           <div class="stat-value" style="color:var(--gold)" id="st-payout">$0</div>
-          <div class="stat-sub">24hr processing</div>
+          <div class="stat-sub">Payouts aren't open yet</div>
         </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">
-          Earnings — Last 7 Days
-          <div class="tab-btns">
-            <button type="button" class="tab-btn active">7D</button>
-            <button type="button" class="tab-btn">30D</button>
-          </div>
-        </div>
-        <div class="chart-bars" id="chart-bars"></div>
       </div>
 
       <div class="two-col">
         <div class="panel">
           <div class="panel-title">Top Subscribers <button type="button" class="small-btn" onclick="showPage('subscribers')">View All</button></div>
-          <div id="top-subs-list"><div style="text-align:center;padding:32px;color:var(--text3);font-size:.85rem">No subscribers yet.<br><a href="subscribe.html" style="color:var(--cyan);text-decoration:none">Preview your fan page →</a></div></div>
+          <div id="top-subs-list"><div style="text-align:center;padding:32px;color:var(--text3);font-size:.85rem">No subscribers yet.<br><a href="#" onclick="openFanPage();return false" style="color:var(--cyan);text-decoration:none">Preview your fan page →</a></div></div>
         </div>
         <div class="panel">
-          <div class="panel-title">AI Suggestions <span style="font-size:.72rem;color:var(--cyan);background:rgba(0,212,255,.08);padding:3px 8px;border-radius:6px">✨ AI</span></div>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <div style="background:var(--surface2);border-radius:10px;padding:14px;font-size:.85rem;border:1px solid var(--border)">
-              <div style="color:var(--cyan);font-weight:700;font-size:.75rem;margin-bottom:6px">📅 Best posting time</div>
-              Post between 8–10pm on weekdays for 3× more engagement.
-            </div>
-            <div style="background:var(--surface2);border-radius:10px;padding:14px;font-size:.85rem;border:1px solid var(--border)">
-              <div style="color:var(--gold);font-weight:700;font-size:.75rem;margin-bottom:6px">💡 Content idea</div>
-              "Behind the scenes" content gets 40% more tips. Try a casual live stream.
-            </div>
-            <div style="background:var(--surface2);border-radius:10px;padding:14px;font-size:.85rem;border:1px solid var(--border)">
-              <div style="color:var(--green);font-weight:700;font-size:.75rem;margin-bottom:6px">🎯 Your fan page link</div>
-              <code id="fan-link-display" style="color:var(--cyan);font-size:.8rem;word-break:break-all"></code>
-              <button type="button" onclick="copyFanLink()" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:.8rem;margin-left:8px;font-family:inherit">Copy</button>
-            </div>
-          </div>
+          <div class="panel-title">Your page link</div>
+          <code id="fan-link-display" style="color:var(--cyan);font-size:.8rem;word-break:break-all"></code>
+          <button type="button" class="small-btn" onclick="copyFanLink()" style="margin-top:12px">Copy link</button>
+          <p style="margin-top:16px;font-size:.85rem;color:var(--text2)">Share it with the people who follow you. They can read your free posts there. Paid subscriptions, uploads and live video aren't open yet.</p>
         </div>
       </div>
 
       <div class="upload-zone" onclick="showPage('upload')">
-        <div style="font-size:2.5rem;margin-bottom:12px">📤</div>
-        <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px">Upload Your First Content</h3>
-        <p style="font-size:.85rem;color:var(--text2)">Photos, videos, voice notes — click to get started</p>
+        <div style="font-size:2.5rem;margin-bottom:12px">✍️</div>
+        <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px">Write a post</h3>
+        <p style="font-size:.85rem;color:var(--text2)">Text posts only for now. Photo, video and audio uploads are still being built.</p>
       </div>
     </div>
 
     <!-- ── UPLOAD / CREATE POST ── -->
     <div id="page-upload" style="display:none">
-      <div class="upload-zone" id="drop-zone"
-           ondragover="event.preventDefault();this.classList.add('drag')"
-           ondragleave="this.classList.remove('drag')"
-           ondrop="handleDrop(event)">
-        <div style="font-size:2.5rem;margin-bottom:12px">📁</div>
-        <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px">Drop files here or click to select</h3>
-        <p style="font-size:.85rem;color:var(--text2);margin-bottom:20px">MP4, MOV, JPG, PNG, GIF, MP3 — up to 4 GB</p>
-        <input type="file" id="file-input" style="display:none" multiple accept="video/*,image/*,audio/*" onchange="previewFiles(this.files)">
-        <button type="button" class="submit-btn" onclick="document.getElementById('file-input').click()">Choose Files</button>
-      </div>
-      <div id="file-preview" style="margin-top:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px"></div>
-      <div class="panel" style="margin-top:20px">
+      <div class="panel">
         <div class="panel-title">Post Details</div>
         <div class="two-col">
           <div>
@@ -327,22 +286,14 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
               <input type="text" id="post-title" class="form-input" placeholder="Give your post a title">
             </div>
             <div class="form-group">
-              <label>Caption</label>
+              <label>Text</label>
               <textarea id="post-body" class="form-textarea" placeholder="Write something for your fans…"></textarea>
             </div>
           </div>
           <div>
             <div class="form-group">
-              <label>Access Level</label>
-              <select id="post-access" class="form-select">
-                <option value="free">Free — All visitors</option>
-                <option value="subscribers" selected>Subscribers only</option>
-                <option value="vip">VIP tier only</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Schedule (leave blank for now)</label>
-              <input type="datetime-local" id="post-schedule" class="form-input">
+              <label>Who can read it</label>
+              <p style="font-size:.85rem;color:var(--text2)">Everyone with your page link. Subscriber-only posts open when paid subscriptions do.</p>
             </div>
           </div>
         </div>
@@ -353,7 +304,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
     <!-- ── EARNINGS ── -->
     <div id="page-earnings" style="display:none">
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-label">Total Earned</div><div class="stat-value" style="color:var(--green)" id="e-total">$0</div><div class="stat-sub">All time (your 90%)</div></div>
+        <div class="stat-card"><div class="stat-label">Total Earned</div><div class="stat-value" style="color:var(--green)" id="e-total">$0</div><div class="stat-sub">All time</div></div>
         <div class="stat-card"><div class="stat-label">This Month</div><div class="stat-value" style="color:var(--cyan)" id="e-month">$0</div></div>
         <div class="stat-card"><div class="stat-label">Subscriptions</div><div class="stat-value" id="e-subs">$0</div></div>
         <div class="stat-card"><div class="stat-label">Tips</div><div class="stat-value" style="color:var(--gold)" id="e-tips">$0</div></div>
@@ -374,30 +325,7 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
             <button type="button" class="small-btn" onclick="copyFanLink()">Copy Fan Link</button>
           </div>
         </div>
-        <div id="subs-list"><div style="text-align:center;padding:48px;color:var(--text3)">No subscribers yet.<br><br><a href="subscribe.html" style="color:var(--cyan);text-decoration:none">Preview your fan page →</a></div></div>
-      </div>
-    </div>
-
-    <!-- ── MESSAGES ── -->
-    <div id="page-messages" style="display:none">
-      <div class="two-col">
-        <div class="panel" style="height:500px;display:flex;flex-direction:column">
-          <div class="panel-title">Messages</div>
-          <div class="msg-thread" id="msg-list" style="flex:1"><div style="text-align:center;padding:32px;color:var(--text3)">No messages yet.</div></div>
-          <div style="display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--border)">
-            <input type="text" id="msg-fan" class="form-input" placeholder="Fan email" style="width:200px">
-            <input type="text" id="msg-body" class="form-input" placeholder="Your message…" style="flex:1" onkeypress="if(event.key==='Enter')sendMsg()">
-            <button type="button" class="submit-btn" style="padding:11px 20px" onclick="sendMsg()">→</button>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-title">Quick Reply Templates</div>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <button type="button" onclick="setMsgBody('Thank you so much for subscribing! 🙏 I really appreciate your support.')" class="small-btn" style="text-align:left;padding:10px 14px;font-size:.82rem;border-radius:8px;width:100%">👋 Welcome message</button>
-            <button type="button" onclick="setMsgBody('New exclusive content just dropped! Check it out 🔥')" class="small-btn" style="text-align:left;padding:10px 14px;font-size:.82rem;border-radius:8px;width:100%">🔥 Content announcement</button>
-            <button type="button" onclick="setMsgBody('Going live tonight at 9pm! Join me 🎥')" class="small-btn" style="text-align:left;padding:10px 14px;font-size:.82rem;border-radius:8px;width:100%">📡 Live stream alert</button>
-          </div>
-        </div>
+        <div id="subs-list"><div style="text-align:center;padding:48px;color:var(--text3)">No subscribers yet.<br><br><a href="#" onclick="openFanPage();return false" style="color:var(--cyan);text-decoration:none">Preview your fan page →</a></div></div>
       </div>
     </div>
 
@@ -415,33 +343,6 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
       </div>
     </div>
 
-    <!-- ── PAYOUTS ── -->
-    <div id="page-payouts" style="display:none">
-      <div class="panel" style="max-width:520px">
-        <div class="panel-title">Request Payout</div>
-        <div id="payout-balance" style="background:var(--surface2);border-radius:10px;padding:16px;margin-bottom:20px;font-size:.9rem;color:var(--text2)">
-          Available balance: <strong style="color:var(--green)" id="payout-avail">$0.00</strong>
-        </div>
-        <div class="form-group">
-          <label>Amount ($)</label>
-          <input type="number" id="payout-amt" class="form-input" placeholder="Min $20" min="20" step="0.01">
-        </div>
-        <div class="form-group">
-          <label>Payout Method</label>
-          <select id="payout-method" class="form-select">
-            <option value="bank">Bank Transfer (ACH)</option>
-            <option value="crypto">Crypto (USDC)</option>
-            <option value="paypal">PayPal</option>
-          </select>
-        </div>
-        <button type="button" class="submit-btn" onclick="submitPayout()">Request Payout 💸</button>
-      </div>
-      <div class="panel">
-        <div class="panel-title">Payout History</div>
-        <div id="payout-list"><div style="text-align:center;padding:32px;color:var(--text3)">No payouts yet.</div></div>
-      </div>
-    </div>
-
     <!-- ── SETTINGS ── -->
     <div id="page-settings" style="display:none">
       <div class="panel" style="max-width:600px">
@@ -455,20 +356,8 @@ body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--tex
           <textarea id="s-bio" class="form-textarea" placeholder="Tell your fans about yourself…"></textarea>
         </div>
         <div class="form-group">
-          <label>Subscription Price ($/month)</label>
+          <label>Planned subscription price ($/month). Nobody is charged yet.</label>
           <input type="number" id="s-price" class="form-input" min="4.99" step="0.01" style="max-width:200px">
-        </div>
-        <div class="form-group">
-          <label>Custom Stripe Checkout Link (optional)</label>
-          <input type="url" id="s-stripe" class="form-input" placeholder="https://buy.stripe.com/…">
-        </div>
-        <div class="form-group">
-          <label>Payout Method</label>
-          <select id="s-payout" class="form-select" style="max-width:280px">
-            <option value="bank">Bank Transfer (ACH)</option>
-            <option value="crypto">Crypto (USDC)</option>
-            <option value="paypal">PayPal</option>
-          </select>
         </div>
         <button type="button" class="submit-btn" onclick="saveSettings()">Save Settings</button>
       </div>
@@ -527,7 +416,6 @@ async function doLogin(e) {
   btn.textContent = 'Signing in…';
   btn.disabled = true;
   const email = document.getElementById('l-email').value.trim();
-  console.log('[NEXORA] login attempt →', email, 'API:', API);
   try {
     const r = await fetch(API + '/api/nx/login', {
       method: 'POST',
@@ -536,7 +424,6 @@ async function doLogin(e) {
     });
     let d;
     try { d = await r.json(); } catch(_) { d = {}; }
-    console.log('[NEXORA] login response →', r.status, d);
     if (!r.ok) {
       showAuthError((d.detail || d.error || 'Login failed') + ' (HTTP ' + r.status + ')');
       return;
@@ -625,11 +512,7 @@ function populateSidebar() {
   document.getElementById('sb-avatar').textContent  = (CREATOR.name || 'C')[0].toUpperCase();
   const base = window.location.origin;
   document.getElementById('fan-link-display').textContent =
-    base + '/frontend/nexora/subscribe.html?h=' + (CREATOR.handle || '');
-  // Unread badge
-  const unread = CREATOR.unread_messages || 0;
-  const badge  = document.getElementById('unread-badge');
-  if (unread > 0) { badge.textContent = unread; badge.style.display = 'inline'; }
+    base + '/nexora/subscribe?h=' + encodeURIComponent(CREATOR.handle || '');
 }
 
 function populateStats() {
@@ -644,7 +527,6 @@ function populateStats() {
   document.getElementById('an-posts').textContent    = CREATOR.posts || 0;
   document.getElementById('an-rev').textContent      = '$' + fmt(CREATOR.earnings_total);
   document.getElementById('an-mrr').textContent      = '$' + fmt(CREATOR.mrr);
-  renderChart([0,0,0,0,0,0,0]);
 }
 
 async function hiddenAuthAndBoot() {
@@ -680,13 +562,15 @@ function showPage(name) {
     name.charAt(0).toUpperCase() + name.slice(1).replace(/-/g, ' ');
   if (name === 'earnings')    loadEarnings();
   if (name === 'subscribers') loadSubscribers();
-  if (name === 'messages')    loadMessages();
-  if (name === 'payouts')     loadPayouts();
   if (name === 'analytics')   loadAnalytics();
   if (name === 'settings')    fillSettings();
 }
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
+// Fan names, emails and post titles come from other people: escape them in HTML.
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 function fmt(n) { return (Number(n) || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function relTime(ts) {
   const s = Math.floor(Date.now() / 1000 - ts);
@@ -695,19 +579,10 @@ function relTime(ts) {
   if (s < 86400) return Math.floor(s/3600) + 'h ago';
   return Math.floor(s/86400) + 'd ago';
 }
+function openFanPage() { window.open('/nexora/subscribe?h=' + encodeURIComponent((CREATOR || {}).handle || ''), '_blank'); }
 function copyFanLink() {
   const txt = document.getElementById('fan-link-display').textContent;
   navigator.clipboard.writeText(txt).then(() => toast('Fan link copied!')).catch(() => prompt('Copy this link:', txt));
-}
-
-// ── CHART ─────────────────────────────────────────────────────────────────────
-function renderChart(data) {
-  const labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  const max = Math.max(...data, 1);
-  document.getElementById('chart-bars').innerHTML = data.map((v,i) => {
-    const pct = (v / max) * 100 || 2;
-    return `<div class="bar-wrap"><div class="bar" style="height:${pct}%;background:linear-gradient(to top,var(--cyan),var(--purple));opacity:.8"></div><div class="bar-lbl">${labels[i]}</div></div>`;
-  }).join('');
 }
 
 // ── TOP SUBSCRIBERS (overview) ────────────────────────────────────────────────
@@ -721,8 +596,8 @@ async function loadTopSubs() {
     if (!subs.length) return;
     el.innerHTML = subs.map(s =>
       `<div class="fan-row">
-        <div class="fan-avatar">${(s.fan_email||'?')[0].toUpperCase()}</div>
-        <div class="fan-email">${s.fan_email}</div>
+        <div class="fan-avatar">${esc((s.fan_email||'?')[0].toUpperCase())}</div>
+        <div class="fan-email">${esc(s.fan_email)}</div>
         <div class="fan-amount">$${fmt(s.price_paid)}</div>
       </div>`
     ).join('');
@@ -744,8 +619,8 @@ async function loadEarnings() {
       ? `<table class="posts-table"><thead><tr><th>Date</th><th>Fan</th><th>Type</th><th>Amount</th><th>Your Cut</th></tr></thead><tbody>${
           txs.map(t => `<tr>
             <td style="color:var(--text2)">${relTime(t.created_at)}</td>
-            <td>${t.fan_email || '—'}</td>
-            <td><span class="status-pill sub">${t.type}</span></td>
+            <td>${esc(t.fan_email) || '-'}</td>
+            <td><span class="status-pill sub">${esc(t.type)}</span></td>
             <td>$${fmt(t.amount)}</td>
             <td style="color:var(--green)">$${fmt(t.creator_cut)}</td>
           </tr>`).join('')
@@ -765,89 +640,14 @@ async function loadSubscribers() {
     document.getElementById('subs-list').innerHTML = subs.length
       ? subs.map(s =>
           `<div class="fan-row">
-            <div class="fan-avatar">${(s.fan_email||'?')[0].toUpperCase()}</div>
-            <div class="fan-email">${s.fan_email}${s.fan_name ? ' · '+s.fan_name : ''}</div>
+            <div class="fan-avatar">${esc((s.fan_email||'?')[0].toUpperCase())}</div>
+            <div class="fan-email">${esc(s.fan_email)}${s.fan_name ? ' · '+esc(s.fan_name) : ''}</div>
             <div class="fan-amount">$${fmt(s.price_paid)}/mo</div>
-            <div class="fan-badge ${s.status}">${s.status}</div>
+            <div class="fan-badge ${esc(s.status)}">${esc(s.status)}</div>
           </div>`
         ).join('')
-      : '<div style="text-align:center;padding:48px;color:var(--text3)">No subscribers yet.<br><br><a href="subscribe.html" style="color:var(--cyan);text-decoration:none">Preview your fan page →</a></div>';
+      : '<div style="text-align:center;padding:48px;color:var(--text3)">No subscribers yet.<br><br><a href="#" onclick="openFanPage();return false" style="color:var(--cyan);text-decoration:none">Preview your fan page →</a></div>';
   } catch(e) {}
-}
-
-// ── MESSAGES PAGE ─────────────────────────────────────────────────────────────
-async function loadMessages() {
-  try {
-    const r = await authFetch('/api/nx/messages');
-    if (!r.ok) return;
-    const d = await r.json();
-    const msgs = d.messages || [];
-    document.getElementById('msg-list').innerHTML = msgs.length
-      ? msgs.map(m =>
-          `<div>
-            <div class="msg-bubble ${m.sender === 'creator' ? 'creator' : 'fan'}">${m.body}</div>
-            <div class="msg-meta" style="text-align:${m.sender==='creator'?'right':'left'}">${m.fan_email} · ${relTime(m.created_at)}</div>
-          </div>`
-        ).join('')
-      : '<div style="text-align:center;padding:32px;color:var(--text3)">No messages yet.</div>';
-  } catch(e) {}
-}
-
-async function sendMsg() {
-  const fan  = document.getElementById('msg-fan').value.trim();
-  const body = document.getElementById('msg-body').value.trim();
-  if (!fan || !body) { toast('Enter fan email and message', 'error'); return; }
-  try {
-    const r = await authFetch('/api/nx/messages', {
-      method: 'POST',
-      body: JSON.stringify({ fan_email: fan, body, sender: 'creator' })
-    });
-    if (!r.ok) throw new Error();
-    document.getElementById('msg-body').value = '';
-    toast('Message sent!');
-    loadMessages();
-  } catch(e) { toast('Failed to send', 'error'); }
-}
-
-function setMsgBody(t) { document.getElementById('msg-body').value = t; }
-
-// ── PAYOUTS PAGE ──────────────────────────────────────────────────────────────
-async function loadPayouts() {
-  try {
-    const [er, pr] = await Promise.all([
-      authFetch('/api/nx/earnings'),
-      authFetch('/api/nx/payouts')
-    ]);
-    const earnings = await er.json();
-    const payouts  = await pr.json();
-    document.getElementById('payout-avail').textContent = '$' + fmt(earnings.total);
-    const list = payouts.payouts || [];
-    document.getElementById('payout-list').innerHTML = list.length
-      ? list.map(p =>
-          `<div class="fan-row">
-            <div style="flex:1;font-size:.875rem">${relTime(p.requested_at)} · ${p.method}</div>
-            <div class="fan-amount">$${fmt(p.amount)}</div>
-            <div class="fan-badge ${p.status === 'completed' ? 'active' : 'cancelled'}">${p.status}</div>
-          </div>`
-        ).join('')
-      : '<div style="text-align:center;padding:32px;color:var(--text3)">No payouts yet.</div>';
-  } catch(e) {}
-}
-
-async function submitPayout() {
-  const amount = parseFloat(document.getElementById('payout-amt').value) || 0;
-  const method = document.getElementById('payout-method').value;
-  if (amount < 20) { toast('Minimum payout is $20', 'error'); return; }
-  try {
-    const r = await authFetch('/api/nx/payouts', {
-      method: 'POST',
-      body: JSON.stringify({ amount, method })
-    });
-    const d = await r.json();
-    if (!r.ok) { toast(d.detail || 'Payout failed', 'error'); return; }
-    toast('Payout requested! Processing within 24 hours.');
-    loadPayouts();
-  } catch(e) { toast('Failed to request payout', 'error'); }
 }
 
 // ── ANALYTICS ────────────────────────────────────────────────────────────────
@@ -861,10 +661,10 @@ async function loadAnalytics() {
       ? `<table class="posts-table"><thead><tr><th>Title</th><th>Access</th><th>Date</th><th></th></tr></thead><tbody>${
           posts.map(p =>
             `<tr>
-              <td>${p.title || '(untitled)'}</td>
-              <td><span class="status-pill ${p.access}">${p.access}</span></td>
+              <td>${esc(p.title) || '(untitled)'}</td>
+              <td><span class="status-pill ${esc(p.access)}">${esc(p.access)}</span></td>
               <td style="color:var(--text2)">${relTime(p.created_at)}</td>
-              <td><button type="button" onclick="deletePost(${p.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:.8rem;font-family:inherit">Delete</button></td>
+              <td><button type="button" onclick="deletePost(${Number(p.id)})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:.8rem;font-family:inherit">Delete</button></td>
             </tr>`
           ).join('')
         }</tbody></table>`
@@ -878,17 +678,13 @@ function fillSettings() {
   document.getElementById('s-name').value   = CREATOR.name || '';
   document.getElementById('s-bio').value    = CREATOR.bio || '';
   document.getElementById('s-price').value  = CREATOR.price || 9.99;
-  document.getElementById('s-stripe').value = CREATOR.stripe_link || '';
-  document.getElementById('s-payout').value = CREATOR.payout_method || 'bank';
 }
 
 async function saveSettings() {
   const fields = {
     name:          document.getElementById('s-name').value.trim(),
     bio:           document.getElementById('s-bio').value.trim(),
-    price:         parseFloat(document.getElementById('s-price').value) || 9.99,
-    stripe_link:   document.getElementById('s-stripe').value.trim(),
-    payout_method: document.getElementById('s-payout').value
+    price:         parseFloat(document.getElementById('s-price').value) || 9.99
   };
   try {
     const r = await authFetch('/api/nx/me', {
@@ -907,9 +703,9 @@ async function publishPost() {
   const body = {
     title:  document.getElementById('post-title').value.trim(),
     body:   document.getElementById('post-body').value.trim(),
-    access: document.getElementById('post-access').value
+    access: 'free'
   };
-  if (!body.body && !body.title) { toast('Add a caption or title', 'error'); return; }
+  if (!body.body && !body.title) { toast('Add a title or some text', 'error'); return; }
   try {
     const r = await authFetch('/api/nx/posts', { method: 'POST', body: JSON.stringify(body) });
     if (!r.ok) { toast('Failed to publish', 'error'); return; }
@@ -931,31 +727,6 @@ async function deletePost(id) {
   } catch(e) {}
 }
 
-// ── FILE UPLOAD PREVIEW ────────────────────────────────────────────────────────
-function previewFiles(files) {
-  const c = document.getElementById('file-preview');
-  c.innerHTML = '';
-  Array.from(files).forEach(f => {
-    const div = document.createElement('div');
-    div.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center';
-    div.innerHTML = `<div style="font-size:2rem;margin-bottom:8px">${f.type.startsWith('video')?'🎥':f.type.startsWith('audio')?'🎵':'🖼️'}</div><div style="font-size:.75rem;color:var(--text2);word-break:break-all">${f.name.slice(0,22)}</div>`;
-    c.appendChild(div);
-  });
-}
-
-function handleDrop(e) {
-  e.preventDefault();
-  document.getElementById('drop-zone').classList.remove('drag');
-  previewFiles(e.dataTransfer.files);
-}
-
-// ── TAB BUTTONS ───────────────────────────────────────────────────────────────
-document.querySelectorAll('.tab-btn').forEach(b => {
-  b.addEventListener('click', function() {
-    document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
-    this.classList.add('active');
-  });
-});
 </script>
 </body>
 </html>
