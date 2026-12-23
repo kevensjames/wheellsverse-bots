@@ -250,3 +250,63 @@ def test_stream_yields_deltas(router):
         )
     )
     assert "".join(deltas) == "hello from openai"
+
+
+class _StreamBoom(MockAdapter):
+    """Fails like OpenAI with no credit left: the request is refused before any text."""
+    def stream(self, messages, **kwargs):
+        raise RuntimeError("429 insufficient_quota")
+        yield  # pragma: no cover - makes this a generator
+
+
+def _stream(r, **kw):
+    return "".join(r.stream(user_id=uuid.uuid4(),
+                            messages=[{"role": "user", "content": "hello there"}], **kw))
+
+
+def test_stream_fails_over_to_the_other_cloud_brain(adapters, fake_tracker):
+    adapters["openai"] = _StreamBoom("openai")
+    r = Router(adapters=adapters, spend_tracker=fake_tracker)
+    r._log_failure_safe = MagicMock()
+    assert _stream(r) == "hello from anthropic"
+    r._log_failure_safe.assert_called_once()                       # the failure is still recorded
+    assert fake_tracker.log_call.call_args.kwargs["adapter"] == "anthropic"
+
+
+def test_stream_degrades_to_local_when_both_cloud_brains_fail(adapters, fake_tracker):
+    adapters["openai"] = _StreamBoom("openai")
+    adapters["anthropic"] = _StreamBoom("anthropic")
+    r = Router(adapters=adapters, spend_tracker=fake_tracker)
+    r._log_failure_safe = MagicMock()
+    assert _stream(r) == "hello from ollama"
+
+
+def test_stream_with_only_openai_still_raises(fake_tracker):
+    r = Router(adapters={"openai": _StreamBoom("openai")}, spend_tracker=fake_tracker)
+    r._log_failure_safe = MagicMock()
+    with pytest.raises(RuntimeError, match="insufficient_quota"):
+        _stream(r)
+
+
+def test_stream_never_switches_brain_mid_answer(adapters, fake_tracker):
+    class _DiesHalfway(MockAdapter):
+        def stream(self, messages, **kwargs):
+            yield "half an "
+            raise RuntimeError("connection lost")
+    adapters["openai"] = _DiesHalfway("openai")
+    r = Router(adapters=adapters, spend_tracker=fake_tracker)
+    r._log_failure_safe = MagicMock()
+    got = []
+    with pytest.raises(RuntimeError, match="connection lost"):
+        for d in r.stream(user_id=uuid.uuid4(), messages=[{"role": "user", "content": "hello there"}]):
+            got.append(d)
+    assert got == ["half an "]
+
+
+def test_stream_local_failure_never_moves_to_a_paid_brain(adapters, fake_tracker):
+    """Local is chosen on request or when the daily cap is reached; neither may turn into cloud spend."""
+    adapters["ollama"] = _StreamBoom("ollama")
+    r = Router(adapters=adapters, spend_tracker=fake_tracker)
+    r._log_failure_safe = MagicMock()
+    with pytest.raises(RuntimeError):
+        _stream(r, prefer_local=True)
