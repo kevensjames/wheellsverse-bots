@@ -31,7 +31,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(6,8,16,0.92)
 .nav-links a{color:var(--text2);font-size:.9rem;font-weight:500;text-decoration:none;transition:color .2s}
 .nav-links a:hover{color:var(--cyan)}
 .nav-cta{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#000;padding:.55rem 1.4rem;border-radius:8px;font-weight:700;font-size:.875rem;text-decoration:none;transition:opacity .2s;white-space:nowrap}
-.nav-cta:hover{opacity:.85;color:#000}
+.nav-cta:hover{opacity:.85}
+.nav-links a.nav-cta,.nav-links a.nav-cta:hover{color:#000}
 .hamburger{display:none;background:none;border:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
 .hamburger span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px;transition:all .3s}
 
@@ -114,7 +115,6 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     <a href="#today">What works today</a>
     <a href="#how-it-works">How to start</a>
     <a href="#pricing">Planned pricing</a>
-    <a href="https://app.wheellsverse.com/nexora/fan">Fan login</a>
     <a href="https://app.wheellsverse.com/nexora/creator" class="nav-cta">Creator login</a>
   </div>
   <button type="button" class="hamburger" onclick="toggleMenu()" aria-label="Open menu">
@@ -175,7 +175,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     <div class="step">
       <div class="step-num">2</div>
       <h3>Add a bio and a first post</h3>
-      <p>Posts are text only for now. Choose "Free" so anyone with your link can read it.</p>
+      <p>Posts are text only for now, and anyone with your link can read them.</p>
     </div>
     <div class="step">
       <div class="step-num">3</div>
