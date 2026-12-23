@@ -1262,6 +1262,22 @@ async def serve_sol_admin():
     return _serve_frontend("sol/admin.html", cache=False)
 
 
+# ─── Sol explainer pages (static, written to be cited by AI assistants) ──────
+@app.get("/sol/how-it-works", response_class=HTMLResponse)
+async def serve_sol_how_it_works():
+    return _serve_frontend("sol/how-savings-circles-work.html", cache=False)
+
+
+@app.get("/sol/fees", response_class=HTMLResponse)
+async def serve_sol_fees():
+    return _serve_frontend("sol/sol-fees.html", cache=False)
+
+
+@app.get("/sol/glossary", response_class=HTMLResponse)
+async def serve_sol_glossary():
+    return _serve_frontend("sol/susu-tanda-glossary.html", cache=False)
+
+
 # ─── Sol redesign static assets (shared design system + landing imagery) ──────
 # The redesigned Sol surfaces link /sol/sol-design-system.css and reference
 # images under /sol/assets/. The three routes above only serve the HTML pages,
