@@ -6,7 +6,7 @@ nixPkgs = ["python311", "gcc", "libffi", "openssl", "rustc", "cargo"]
 cmds = [
   "pip install --no-cache-dir --upgrade pip",
   "pip install --no-cache-dir -r requirements-server.txt",
-  "pip install --no-cache-dir --force-reinstall 'bcrypt>=4.0.0' 'passlib[bcrypt]>=1.7.4' 'PyJWT>=2.8.0'"
+  "pip install --no-cache-dir --force-reinstall 'bcrypt>=4.0.0' 'passlib[bcrypt]>=1.7.4' 'PyJWT>=2.15.1,<3.0.0'"
 ]
 
 [start]
