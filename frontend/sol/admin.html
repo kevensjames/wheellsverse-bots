@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="sol-dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/sol/sol-design-system.css">
 <style>
 /* Admin portal on the shared design system. Legacy accent vars remapped to the
-   warm-trust palette so inline styles recolor without touching the JS. */
+   noir/blanc/citron palette so inline styles recolor without touching the JS. */
 :root{--muted:var(--ink-500);--cyan:var(--sol-500);--purple:var(--sol-600);--green:var(--success-600);--gold:var(--sol-600);--red:var(--danger-600)}
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink-900);font-family:var(--font-body);display:flex;min-height:100vh;margin:0}
@@ -48,7 +48,7 @@ tr:hover td{background:var(--surface-2)}
 /* Action button */
 .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem 1rem;border-radius:var(--r-md);font-size:.8rem;font-weight:600;cursor:pointer;border:none;font-family:var(--font-display);transition:.15s}
 .btn-sm{padding:.3rem .7rem;font-size:.75rem}
-.btn-primary{background:var(--sol-500);color:var(--ink-900)}
+.btn-primary{background:var(--sol-500);color:var(--on-brand)}
 .btn-primary:hover{background:var(--sol-400);box-shadow:var(--shadow-glow)}
 .btn-primary:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 .btn-danger{background:var(--danger-100);border:1px solid var(--danger-600);color:var(--danger-700)}
@@ -88,7 +88,7 @@ tr:hover td{background:var(--surface-2)}
 <div id="loginGate" class="login-wrap">
   <div class="login-box">
     <div style="margin-bottom:1.5rem">
-      <div style="font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Sol</div>
+      <div style="font-size:1.3rem;font-weight:700;color:var(--ink-900)">Sol</div>
       <div style="font-size:.75rem;color:var(--red);font-weight:600;letter-spacing:.05em">ADMIN PORTAL</div>
     </div>
     <div class="field"><label>Admin email</label>
@@ -688,7 +688,7 @@ async function loadSecurity() {
       </div>`;
     const remaining = me.totp_backup_codes_remaining || 0;
     const lowCodesWarning = (me.totp_enabled && remaining <= 3)
-      ? `<div style="margin:.5rem 0;padding:.6rem .75rem;background:rgba(232,147,36,.08);border:1px solid var(--gold);border-radius:.4rem;color:var(--gold);font-size:.8rem">⚠ Only ${remaining} backup code${remaining===1?'':'s'} left — regenerate before running out.</div>`
+      ? `<div style="margin:.5rem 0;padding:.6rem .75rem;background:rgba(198,244,50,.08);border:1px solid var(--gold);border-radius:.4rem;color:var(--gold);font-size:.8rem">⚠ Only ${remaining} backup code${remaining===1?'':'s'} left — regenerate before running out.</div>`
       : '';
     const twoFaHtml = me.totp_enabled ? `
         <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem">
@@ -1405,7 +1405,7 @@ function renderGroupDetail(d) {
   ` : '<div class="empty" style="padding:1rem">No payouts yet</div>';
 
   const inviteBlock = d.group.invite_code ? `
-    <div style="background:rgba(232,147,36,.05);border:1px solid rgba(232,147,36,.2);border-radius:.4rem;padding:.5rem .75rem;margin-bottom:1rem;font-size:.75rem">
+    <div style="background:rgba(198,244,50,.05);border:1px solid rgba(198,244,50,.2);border-radius:.4rem;padding:.5rem .75rem;margin-bottom:1rem;font-size:.75rem">
       <span style="color:var(--muted)">Invite code:</span>
       <code style="color:var(--cyan);font-family:monospace;margin-left:.25rem">${esc(d.group.invite_code)}</code>
       <span style="color:var(--muted);margin-left:.5rem">· payout day ${esc(d.group.payout_day_of_month)}</span>
