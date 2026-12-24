@@ -6,7 +6,7 @@
    No build step. Load with: <link rel="stylesheet" href="/sol/sol-design-system.css">
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap&subset=latin,latin-ext');
+@import url('/sol/assets/fonts/fonts.css');
 
 /* ── Tokens ───────────────────────────────────────────────────────────────── */
 :root {
@@ -33,8 +33,8 @@
   --border:var(--line); --brand:var(--sol-500); --brand-strong:var(--sol-600);
 
   /* Type */
-  --font-serif:"Instrument Serif",Georgia,serif;
-  --font-display:"Geist",system-ui,-apple-system,sans-serif;
+  --font-serif:"Gabarito",system-ui,sans-serif;
+  --font-display:"Gabarito",system-ui,-apple-system,sans-serif;
   --font-body:"Geist",system-ui,-apple-system,sans-serif;
   --step--1:.833rem; --step-0:1rem; --step-1:1.2rem; --step-2:1.44rem;
   --step-3:1.728rem; --step-4:2.07rem; --step-5:2.49rem; --step-6:3rem;

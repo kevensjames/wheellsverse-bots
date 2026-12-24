@@ -24,6 +24,15 @@
 # → (CF strips .html) /sol/app → … — which took the member app + admin down.
 # Clean URLs resolve these with no rule needed.
 
+# MySol pages under their old file names (now /sol/fees, /sol/how-it-works and
+# /sol/glossary, which Pages serves from the .html files with no rule).
+/sol/sol-fees                        /sol/fees           301
+/sol/sol-fees.html                   /sol/fees           301
+/sol/how-savings-circles-work        /sol/how-it-works   301
+/sol/how-savings-circles-work.html   /sol/how-it-works   301
+/sol/susu-tanda-glossary             /sol/glossary       301
+/sol/susu-tanda-glossary.html        /sol/glossary       301
+
 # TikTok Developer Portal file-verification routing (current Login Kit app)
 # Each URL TikTok verifies (the apex, /terms, /privacy) needs its own .txt
 # token reachable under the URL's path. Files live at site root; rewrites

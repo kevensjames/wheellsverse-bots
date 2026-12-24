@@ -8,6 +8,10 @@
 /blog/*.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# MySol's own font files never change under the same name
+/sol/assets/fonts/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
 # Split JS/CSS modules — always revalidate after deploy (same policy as *.html)
 /sol/app/*
   Cache-Control: public, max-age=0, must-revalidate

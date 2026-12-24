@@ -1265,17 +1265,17 @@ async def serve_sol_admin():
 # ─── Sol explainer pages (static, written to be cited by AI assistants) ──────
 @app.get("/sol/how-it-works", response_class=HTMLResponse)
 async def serve_sol_how_it_works():
-    return _serve_frontend("sol/how-savings-circles-work.html", cache=False)
+    return _serve_frontend("sol/how-it-works.html", cache=False)
 
 
 @app.get("/sol/fees", response_class=HTMLResponse)
 async def serve_sol_fees():
-    return _serve_frontend("sol/sol-fees.html", cache=False)
+    return _serve_frontend("sol/fees.html", cache=False)
 
 
 @app.get("/sol/glossary", response_class=HTMLResponse)
 async def serve_sol_glossary():
-    return _serve_frontend("sol/susu-tanda-glossary.html", cache=False)
+    return _serve_frontend("sol/glossary.html", cache=False)
 
 
 # ─── Sol redesign static assets (shared design system + landing imagery) ──────
