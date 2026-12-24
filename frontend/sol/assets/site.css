@@ -12,7 +12,7 @@
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--bar) + 1.5rem)}
 body{margin:0;background:var(--noir);color:var(--blanc);font:400 1.0625rem/1.6 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
-h1{font-weight:800;font-size:clamp(3rem,2.1rem + 3.4vw,4.625rem);line-height:.95;letter-spacing:-.035em}
+h1{font-weight:800;font-size:min(12.6vw,2.1rem + 3.4vw,4.625rem);line-height:.95;letter-spacing:-.035em}
 h2{font-weight:750;font-size:clamp(2.1rem,1.5rem + 2.6vw,3.75rem);line-height:1;letter-spacing:-.028em}
 h3{font-weight:700;font-size:clamp(1.5rem,1.3rem + .8vw,2rem);line-height:1.1;letter-spacing:-.015em}
 p{margin:0;max-width:36rem;text-wrap:pretty}
@@ -104,14 +104,16 @@ button,input{font:inherit;color:inherit}
 .steps img{width:100%;max-width:26rem;height:auto}
 .how .stage{display:none}
 .live .steps img{display:none}
+.live .split>div{display:contents}   /* so the picture stays pinned for all four steps */
 .live .stage{display:block;position:sticky;top:var(--bar);z-index:1;height:44svh;margin-inline:-1.25rem;background:var(--blanc)}
 .live .stage::after{content:"";position:absolute;inset:auto 0 -1.5rem;height:1.5rem;background:linear-gradient(var(--blanc),rgba(255,255,255,0))}
 .live .steps>li{min-height:58svh}
 .live .steps>li:last-child{min-height:44svh}
 @media (min-width:60rem){
   .steps>li{grid-template-columns:minmax(0,26rem) minmax(0,1fr);align-items:center;gap:4rem}
-  .live .split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3rem}
-  .live .stage{height:calc(100svh - var(--bar));margin:0 0 0 -2rem}
+  .live .split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3rem;margin-top:-13svh}
+  .live .split>div{display:block}
+  .live .stage{height:calc(100svh - var(--bar));margin:0 0 0 -2rem;background:none;z-index:auto}
   .live .stage::after{display:none}
   .live .steps>li{grid-template-columns:1fr;min-height:84svh}
   .live .steps>li:last-child{min-height:84svh}
@@ -152,8 +154,8 @@ button,input{font:inherit;color:inherit}
 @media (min-width:60rem){.miss .shell{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center}}
 
 /* names */
-.names{display:flex;flex-wrap:wrap;gap:clamp(1.25rem,3vw,2.25rem) clamp(1.75rem,4.5vw,4rem);margin-block:clamp(1.75rem,4vw,3rem)}
-.names b{display:block;font:800 clamp(2.1rem,1.4rem + 3vw,4.25rem)/.95 var(--display);letter-spacing:-.035em}
+.names{display:flex;flex-wrap:wrap;gap:clamp(1.25rem,3vw,2.25rem) clamp(1.75rem,3.6vw,3.25rem);margin-block:clamp(1.75rem,4vw,3rem)}
+.names b{display:block;font:800 clamp(2.1rem,1.4rem + 2.4vw,3.5rem)/.95 var(--display);letter-spacing:-.035em}
 .names span{display:block;margin-top:.35rem;color:var(--mute)}
 
 /* questions */
@@ -172,10 +174,10 @@ button,input{font:inherit;color:inherit}
 .end{padding-block:clamp(1rem,3vw,2rem) var(--gap);text-align:center}
 .end p{margin:1.1rem auto 1.75rem}
 .foot{background:var(--noir);color:var(--mute-noir);font-size:.9375rem}
-.foot .shell{display:flex;flex-wrap:wrap;gap:1rem 2.5rem;padding-block:1.5rem 2.5rem;border-top:1px solid var(--line-noir)}
+.foot .shell{display:flex;flex-wrap:wrap;align-items:baseline;gap:1rem 2.5rem;padding-block:1.5rem 2.5rem;border-top:1px solid var(--line-noir)}
 .foot ul{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;margin-right:auto}
 .foot a{display:inline-block;padding-block:.35rem;text-decoration:none} .foot a:hover{color:var(--blanc);text-decoration:underline}
-.foot p{padding-block:.35rem}
+.foot p{padding-block:.35rem} .foot p a{display:inline;text-decoration:underline}
 
 /* sign in and sign up */
 .door{width:min(100% - 2rem,26rem);max-height:calc(100dvh - 2rem);padding:1.75rem;border:0;border-radius:1.75rem;background:var(--blanc);color:var(--noir);overflow:auto}
@@ -215,6 +217,7 @@ button,input{font:inherit;color:inherit}
 .tbl tbody th{font:700 1.1875rem/1.2 var(--display)}
 .tbl .n{text-align:right;padding-right:0;white-space:nowrap}
 .tbl .n+.n{padding-left:1rem}
+.tbl thead .n{white-space:normal;vertical-align:bottom}
 .words dt{font:700 1.25rem/1.2 var(--display);padding-top:1rem;border-top:1px solid var(--line)}
 .words dd{padding:.35rem 0 1rem;max-width:36rem}
 .turns{display:grid;grid-template-columns:auto repeat(10,minmax(0,1fr));gap:clamp(.15rem,.6vw,.45rem);align-items:center;font:600 .875rem/1 var(--text);max-width:44rem}
@@ -229,6 +232,7 @@ button,input{font:inherit;color:inherit}
 @media (min-width:44rem){.do li{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}}
 
 @media (max-width:59.99rem){.bar nav{display:none}}
-@media (max-width:26rem){.bar .btn{padding-inline:.85rem;font-size:.9375rem}.bar .shell{width:min(100% - 1.75rem,73rem)}.brand{gap:.45rem;font-size:1.35rem}.brand svg{width:1.75rem;height:1.75rem}.hero .cta .btn{width:100%}}
+@media (max-width:26rem){.bar .btn{padding-inline:.85rem;font-size:.9375rem}.bar .shell{width:min(100% - 1.75rem,73rem)}.brand{gap:.45rem;font-size:1.35rem}.brand svg{width:1.75rem;height:1.75rem}.hero .cta .btn{width:100%}.hero .cta{gap:.25rem}.hero .cta .btn--line{min-height:2.75rem;border:0;text-decoration:underline;font-size:1.0625rem}}
+@media (max-width:22rem){.bar .shell{gap:.4rem}.bar .btn{padding-inline:.7rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media (forced-colors:active){.btn,.pick span,.dial input{border:2px solid}}
