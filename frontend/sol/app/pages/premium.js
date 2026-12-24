@@ -2,7 +2,11 @@
 // Classic script (shared global scope); loaded in order by app.html. Part of the
 // buildless multi-file split (Phase 2). See docs / sol-refactor memory.
 
-// ── Premium ─────────────────────────────────────────────────────────────────────
+// ── Membership ──────────────────────────────────────────────────────────────────
+// MySol has ONE plan: $14 a month, starting with a member's first circle, and it
+// isn't being charged yet. So this page sells nothing and starts no checkout.
+// The old $14.99 SOL Premium plan is no longer offered; a member who still holds
+// it keeps the full view below to see it, get help and cancel it.
 // ═══ SOL Premium — subscription & billing-management center ═══════════════════
 // Canonical subscription-state model from the REAL backend /subscriptions/me:
 //   is_premium (authoritative), status (INCOMPLETE|ACTIVE|PAST_DUE|CANCELED|
@@ -74,19 +78,53 @@ async function loadPremium(userInitiated) {
 }
 
 function renderPremium(st, s) {
-  const showManage = st.key === 'ACTIVE' || st.key === 'CANCEL_SCHEDULED' || st.key === 'PAST_DUE';
+  // Only someone who still holds the old plan sees the billing controls. An unknown
+  // status shows them the refresh button, never "you have no plan".
+  const holdsOldPlan = st.key === 'ACTIVE' || st.key === 'CANCEL_SCHEDULED' || st.key === 'PAST_DUE';
+  if (!holdsOldPlan && st.key !== 'UNKNOWN') return renderMembership();
   return `<div class="prem-grid">
     <div class="prem-main">
       ${premiumHero(st, s)}
       ${billingSummary(st, s)}
-      ${showManage ? manageSection(st, s) : ''}
+      ${holdsOldPlan ? manageSection(st, s) : ''}
       ${billingHistorySection()}
     </div>
     <aside class="prem-side">
-      ${benefitsCard()}
-      ${planComparison()}
-      ${disclosuresCard(s)}
+      ${holdsOldPlan ? disclosuresCard(s) : ''}
+      ${onePlanCard()}
     </aside>
+  </div>`;
+}
+
+// The one plan. The price is written here on purpose: /subscriptions/me still
+// returns the old plan's price, and that must never be shown as MySol's price.
+function renderMembership() {
+  const history = premiumState.invoices.length || !premiumState.invOk ? billingHistorySection() : '';
+  return `<div class="prem-grid">
+    <div class="prem-main">
+      <section class="prem-hero" aria-labelledby="premHeroTitle">
+        <div class="prem-hero__icon" aria-hidden="true"><svg class="ic"><use href="#ic-circles"/></svg></div>
+        <div class="prem-hero__body">
+          <span class="status status--active">Nobody is charged during the beta</span>
+          <h2 id="premHeroTitle" class="prem-hero__title" tabindex="-1">$14 a month</h2>
+          <p class="prem-hero__lead">It starts when you join your first circle. You'll see the price and agree to it before your first payment.</p>
+          <div class="prem-hero__actions"><button type="button" class="btn btn-primary" onclick="nav('groups')">Go to your circles</button></div>
+        </div>
+      </section>
+      ${history}
+    </div>
+    <aside class="prem-side">${onePlanCard()}</aside>
+  </div>`;
+}
+function onePlanCard() {
+  return `<div class="side-card">
+    <h3>One plan</h3>
+    <ul class="kyc-why">
+      <li>Signing up and looking around are free.</li>
+      <li>$14 a month for each member, whatever the size of the circle.</li>
+      <li>MySol takes nothing from the pot.</li>
+    </ul>
+    <p class="hint-muted"><a class="link-btn" href="/sol/fees" target="_blank" rel="noopener">See the price page</a></p>
   </div>`;
 }
 
@@ -104,15 +142,9 @@ function premiumHero(st, s) {
   } else if (st.key === 'PAST_DUE') {
     title = 'Billing action required'; lead = `We couldn't process your latest payment.${end ? ` Premium access continues through ${end}.` : ''}`;
     actions = `<button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get billing help</button>`;
-  } else if (st.key === 'CANCELLED') {
-    title = 'Your Premium has ended'; lead = `Resubscribe anytime to get Premium benefits again.`;
-    actions = `<button type="button" class="btn btn-primary" id="subBtn" onclick="startCheckout()">Upgrade to Premium — ${priceStr}</button>`;
-  } else if (st.key === 'UNKNOWN') {
+  } else {
     title = 'Status unavailable'; lead = `We couldn't load your membership status right now.`;
     actions = `<button type="button" class="btn btn-primary" onclick="loadPremium(true)">Refresh status</button>`;
-  } else {
-    title = 'Upgrade to SOL Premium'; lead = `${priceStr} · cancel anytime`;
-    actions = `<button type="button" class="btn btn-primary" id="subBtn" onclick="startCheckout()">Upgrade to Premium</button>`;
   }
   return `<section class="prem-hero prem-hero--${st.chip}" aria-labelledby="premHeroTitle">
     <div class="prem-hero__icon" aria-hidden="true"><svg class="ic"><use href="#ic-premium"/></svg></div>
@@ -194,33 +226,6 @@ function billingHistorySection() {
     <div class="table-wrap"><table class="prem-table"><thead><tr><th>Date</th><th>Amount</th><th>Plan</th><th>Status</th><th><span class="sr-only">Receipt</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
-function benefitsCard() {
-  const b = [
-    { ic:'ic-discover',  t:'Enhanced circle recommendations', d:'Smarter SOL Match™ suggestions to help you find or start the right circle.' },
-    { ic:'ic-score',     t:'Advanced savings insights', d:'A clearer view of your progress and trust score over time.' },
-    { ic:'ic-goals',     t:'Enhanced planning tools',   d:'More detail as you plan toward your savings goals.' },
-    { ic:'ic-community', t:'Priority member support',   d:'Get help faster when you need a hand.' },
-    { ic:'ic-circles',   t:'No “Powered by SOL” badge', d:'Your circle pages, invites, and payout notices carry no SOL branding.' },
-  ];
-  return `<div class="side-card">
-    <h3>What's included</h3>
-    <ul class="prem-benefits">
-      ${b.map(x => `<li><span class="prem-benefit__ic" aria-hidden="true"><svg class="ic"><use href="#${x.ic}"/></svg></span><span class="prem-benefit__txt"><strong>${esc(x.t)}</strong><span class="prem-benefit__d">${esc(x.d)}</span></span></li>`).join('')}
-    </ul>
-  </div>`;
-}
-
-function planComparison() {
-  return `<div class="side-card">
-    <h3>Free vs Premium</h3>
-    <div class="prem-compare">
-      <div class="prem-compare__col"><div class="prem-compare__h">Free</div><ul><li>Create &amp; join circles</li><li>Track contributions &amp; payouts</li><li>Savings goals</li><li>Identity verification</li></ul></div>
-      <div class="prem-compare__col prem-compare__col--pro"><div class="prem-compare__h">Premium</div><ul><li>Everything in Free</li><li>Enhanced recommendations</li><li>Advanced insights &amp; planning</li><li>Priority support</li><li>No “Powered by SOL” branding</li></ul></div>
-    </div>
-    <p class="hint-muted">Cancel anytime — you keep Premium through the current billing period.</p>
-  </div>`;
-}
-
 function disclosuresCard(s) {
   const price = premPrice(s && s.price_cents);
   return `<div class="side-card">
@@ -239,29 +244,6 @@ function premiumSkeleton() {
     <div class="dash-summary">${Array.from({ length: 4 }).map(() => `<div class="sum-card"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:40%;height:1.3rem;margin-top:.3rem"></span></div>`).join('')}</div>
     </div><aside class="prem-side"><div class="side-card"><span class="sk sk-line" style="width:50%"></span><span class="sk sk-block" style="margin-top:.6rem"></span></div></aside></div>`;
 }
-
-// ── Checkout — one centralized starter. Backend-authoritative; NEVER activates Premium. ──
-async function startCheckout() {
-  if (!SolGuard.acquire('checkout')) return;
-  const errEl = document.getElementById('premActionErr'); if (errEl) errEl.style.display = 'none';
-  const btn = document.getElementById('subBtn');
-  const label = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'Starting checkout…'; }
-  try {
-    const resp = await api('/subscriptions/checkout', { method: 'POST' });
-    const url = safeUrl(resp && resp.checkout_url);   // http(s) only — never javascript:/data:; never a client-supplied URL
-    if (!url) throw new Error('unsafe_or_missing_url');
-    window.location.href = url;   // hand off to Stripe-hosted Checkout (this is NOT premium activation)
-    // Intentionally leave the lock HELD — the page is navigating away.
-  } catch (e) {
-    premiumAnnounce('Checkout could not be started.');
-    premShowInlineError("We couldn't start checkout. Please try again in a moment, or contact support.");
-    if (btn) { btn.disabled = false; btn.textContent = label || 'Upgrade to Premium'; }
-    SolGuard.release('checkout');
-  }
-}
-// Legacy alias — any old caller routes through the centralized starter.
-function subscribePremium() { startCheckout(); }
 
 // ── Cancel membership — accessible dialog, backend-authoritative, no optimistic change ──
 let _premCancel = { trigger: null };

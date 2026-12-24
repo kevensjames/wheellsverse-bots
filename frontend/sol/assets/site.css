@@ -107,7 +107,7 @@ button,input{font:inherit;color:inherit}
 .live .split>div{display:contents}   /* so the picture stays pinned for all four steps */
 .live .stage{display:block;position:sticky;top:var(--bar);z-index:1;height:44svh;margin-inline:-1.25rem;background:var(--blanc)}
 .live .stage::after{content:"";position:absolute;inset:auto 0 -1.5rem;height:1.5rem;background:linear-gradient(var(--blanc),rgba(255,255,255,0))}
-.live .steps>li{min-height:58svh}
+.live .steps>li{min-height:52svh}
 .live .steps>li:last-child{min-height:44svh}
 @media (min-width:60rem){
   .steps>li{grid-template-columns:minmax(0,26rem) minmax(0,1fr);align-items:center;gap:4rem}

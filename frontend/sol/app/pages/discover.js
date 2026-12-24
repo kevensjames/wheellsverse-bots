@@ -52,7 +52,8 @@ function normalizeEligibility(m, meOk, banks, banksOk) {
 }
 // The backend deducts a platform fee (fee_bps) from the payout — the recipient
 // receives the NET, never the gross pool. Never show gross as "what you receive".
-function discFeePct(g) { return Number.isFinite(g && g.fee_bps) ? (g.fee_bps / 100) : null; }
+// Circles carry no fee now; a few older ones still store one, and only those show it.
+function discFeePct(g) { return Number.isFinite(g && g.fee_bps) && g.fee_bps > 0 ? (g.fee_bps / 100) : null; }
 function discNetPayout(g, cap) {
   if (!Number.isFinite(g && g.contribution_cents) || cap == null) return null;
   const fee = Number.isFinite(g.fee_bps) ? g.fee_bps : 0;

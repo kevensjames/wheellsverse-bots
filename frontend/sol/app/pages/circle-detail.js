@@ -76,10 +76,10 @@ async function showGroup(id) {
         <div class="cdetail__head"><h2 class="cdetail__title">${esc(g.name)}${privMark}</h2>${statusChip(g.status)}</div>
         <div class="cdetail__figs${canJoin ? ' cdetail__figs--join' : ''}">
           <div><div class="fig-label">Contribution</div><div class="fig-val tnum">${fmt$(g.contribution_cents)}</div></div>
-          <div><div class="fig-label">Payout to recipient</div><div class="fig-val tnum">${fmt$(netPayout)}</div><div class="hint-muted">after ${feePct}% platform fee</div></div>
+          <div><div class="fig-label">Payout to recipient</div><div class="fig-val tnum">${fmt$(netPayout)}</div>${feePct ? `<div class="hint-muted">after ${feePct}% platform fee</div>` : ''}</div>
           <div><div class="fig-label">Members</div><div class="fig-val tnum">${esc(members.length)} / ${esc(g.max_members)}</div></div>
           <div><div class="fig-label">Cycle</div><div class="fig-val tnum">${esc(g.current_cycle_number)}</div></div>
-          <div><div class="fig-label">Fee</div><div class="fig-val tnum">${feePct}%</div></div>
+          ${feePct ? `<div><div class="fig-label">Fee</div><div class="fig-val tnum">${feePct}%</div></div>` : ''}
         </div>
         ${canJoin ? (() => {
           // Payout preview: if user joins now, they'd be position (members.length + 1).
@@ -89,7 +89,7 @@ async function showGroup(id) {
             <div class="cdetail__callout">
               <div class="cdetail__callout-title">Join preview</div>
               <div>You'd be position <strong class="cdetail__pos">${yourPosition}</strong> of ${esc(g.max_members)} in the payout rotation.</div>
-              <div class="cdetail__callout-sub">You'll contribute ${fmt$(g.contribution_cents)} each cycle for ${esc(g.max_members)} cycles (total ${fmt$(totalContributions)}) and receive <strong>${fmt$(netPayout)}</strong> on cycle ${yourPosition} (${feePct}% platform fee applied).</div>
+              <div class="cdetail__callout-sub">You'll contribute ${fmt$(g.contribution_cents)} each cycle for ${esc(g.max_members)} cycles (total ${fmt$(totalContributions)}) and receive <strong>${fmt$(netPayout)}</strong> on cycle ${yourPosition}${feePct ? ` (${feePct}% platform fee applied)` : ''}.</div>
             </div>
             <button class="btn btn-primary" id="joinBtn" onclick="joinGroup('${esc(g.id)}')">Join this circle</button>
             <p class="err" id="joinErr" style="display:none"></p>

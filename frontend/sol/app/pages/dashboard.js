@@ -88,7 +88,7 @@ function renderDashHero(D) {
       </div>
     </div>
     <div class="hero-orb">
-      <span class="premium-pill${premium ? ' is-premium' : ''}">${premium ? 'Premium' : 'Free plan'}</span>
+      ${premium ? '<span class="premium-pill is-premium">Premium</span>' : ''}
       <canvas id="solOrb" width="220" height="220" aria-hidden="true"></canvas>
     </div>`;
   SolOrb.render({ premium, progress: dashOrbProgress(D) });
@@ -164,13 +164,15 @@ function renderDashScore(D) {
 
 function renderDashPremium(D) {
   const el = document.getElementById('dashPremium'); if (!el) return;
-  if (!D.ok.sub) { el.innerHTML = dashCardError('Premium'); return; }
-  const s = D.sub || {}, renew = s.current_period_end ? fmtDate(s.current_period_end) : null;
+  if (!D.ok.sub) { el.innerHTML = dashCardError('Membership'); return; }
+  // The old Premium plan shows only to someone who still holds it; everyone else
+  // sees MySol's one price. The API's price_cents is the old plan's, so it isn't used.
+  const s = D.sub || {}, old = !!s.is_premium, renew = s.current_period_end ? fmtDate(s.current_period_end) : null;
   let body;
   if (s.is_premium && s.cancel_at_period_end) body = `<span class="status status--warning">Cancellation scheduled</span><p class="hint-muted">Active through ${renew || 'the current period'}.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('premium')">Manage</button>`;
   else if (s.is_premium) body = `<span class="status status--active">Active</span><p class="hint-muted">Renews ${renew || 'monthly'}.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('premium')">Manage subscription</button>`;
-  else body = `<div class="premium-price">${s.price_cents != null ? `<span class="tnum">${fmt$(s.price_cents)}</span><span class="premium-per">/month</span>` : `<span class="hint-muted">Price unavailable</span>`}</div><ul class="premium-benefits"><li>Enhanced circle recommendations</li><li>Advanced insights</li><li>Priority support</li></ul><button type="button" class="btn btn-primary btn--sm" onclick="nav('premium')">Go Premium</button>`;
-  el.innerHTML = `<div class="side-card premium-card" role="group" aria-label="SOL Premium"><div class="premium-card__sheen" aria-hidden="true"></div><h3>SOL Premium</h3>${body}</div>`;
+  else body = `<div class="premium-price"><span class="tnum">$14</span><span class="premium-per">/month</span></div><p class="hint-muted">Starts with your first circle. Nobody is charged during the beta.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('premium')">See what it covers</button>`;
+  el.innerHTML = `<div class="side-card premium-card" role="group" aria-label="Membership"><div class="premium-card__sheen" aria-hidden="true"></div><h3>${old ? 'SOL Premium' : 'Membership'}</h3>${body}</div>`;
 }
 
 function renderDashGoals(D) {
