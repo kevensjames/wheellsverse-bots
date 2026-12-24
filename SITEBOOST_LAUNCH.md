@@ -64,7 +64,7 @@ data/launches/siteboost/suppressions.json  CAN-SPAM opt-out list  (NEEDS volume 
 ### Blocker #1 — CAN-SPAM physical address ✅
 
 ```text
-SITEBOOST_PHYSICAL_ADDRESS=SiteBoost AI · 234 School St Apt 2 · Taunton, MA 02780 USA
+SITEBOOST_PHYSICAL_ADDRESS=<set in the deployment environment; not stored in this repo>
 ```
 
 Set on local `.env` AND Railway. Live footer verified via real scan output.
@@ -83,7 +83,7 @@ send.hello.wheellsverse.com.                TXT  "v=spf1 include:amazonses.com ~
 
 Resend dashboard confirmed verified at 10:50 AM ET. First successful test sends:
 - Probe: `delivered@resend.dev` → 200
-- Real: `kevens.james48029@gmail.com` → 200 (Resend id 87c2dc09-92a5-...)
+- Real: the operator test inbox → 200 (Resend id 87c2dc09-92a5-...)
 
 ### Blocker #4a — Instantly API key ✅
 
@@ -154,11 +154,11 @@ Day 14+:    cold blast 50-100/day reliably
 - Mailwarm — $59/mo, standalone
 - Instantly's own built-in warming — $0 if you're on a paid Instantly plan
 
-**To check inbox-vs-spam placement of the test send sent at 11:43 AM ET to `kevens.james48029@gmail.com`** — if it landed in INBOX on day-zero domain, your DNS is so clean that minimal warmup may be needed. If SPAM, full 14-day warmup is required.
+**To check inbox-vs-spam placement of the test send sent at 11:43 AM ET to the operator test inbox** — if it landed in INBOX on day-zero domain, your DNS is so clean that minimal warmup may be needed. If SPAM, full 14-day warmup is required.
 
 ### Blocker #4c — Rotate the Instantly key 🚨
 
-The key starting `Yzg4Mzhm...` was pasted in the chat transcript and must be treated as compromised. Even though this is your own private session, treating exposure as compromise is the right discipline.
+The Instantly key in use on 2026-06-12 was pasted in the chat transcript and must be treated as compromised. Even though this is your own private session, treating exposure as compromise is the right discipline.
 
 **Rotate steps:**
 1. Open <https://app.instantly.ai/app/settings/api>
