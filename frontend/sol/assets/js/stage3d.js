@@ -153,7 +153,9 @@ export function paint(sink, W, H, theme, scene, t, view, labels) {
       if (front) sink.shape(cap(), theme === 'citron' ? css(...it.c) : lit(it.c, n));
       return;
     }
-    sink.shape(hull([...outline(it, put, b, 0), ...outline(it, put, h - b, 0)].map(cam)), { ramp: ramp(it.c, RIM), flat: true });
+    const side = [...outline(it, put, b, 0), ...outline(it, put, h - b, 0)];
+    if (it.k[0] > 1) side.push(...outline(it, put, 0, b), ...outline(it, put, h, b));   // big enough to see that its edge is rounded
+    sink.shape(hull(side.map(cam)), { ramp: ramp(it.c, RIM), flat: true });
     sink.shape(cap(), lit(it.c, face));
   };
   const shadow = (it, up) => {   // outline of a shadow on the level `up`
