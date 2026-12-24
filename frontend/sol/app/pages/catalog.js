@@ -1,7 +1,7 @@
 // SOL member app — pages/catalog.js
 // Phase 3 Increments 1–2 — Circle Catalog (mock-backed, flag-gated SOL_FEATURES
-// .catalog). Inc 1: BROWSE admin-defined offerings + disclose the $9.99/mo SOL
-// Circle participation subscription that gates JOINING (browsing is open to all).
+// .catalog). Inc 1: BROWSE admin-defined offerings + disclose the $14/mo MySol
+// membership that gates JOINING (browsing is open to all).
 // Inc 2: circle DETAIL + eligibility-driven, guarded JOIN. Inc 3: participation
 // SUBSCRIBE/CANCEL (Stripe = source of truth). See docs/sol/PHASE3_API_CONTRACT.md.
 //
@@ -13,8 +13,10 @@
 //   • Browsing / opening a card RESERVES NOTHING; the entry fee + refund rule are
 //     disclosed BEFORE any join action.
 //   • NO guaranteed payout date or payout position is shown or implied.
-//   • The $9.99 participation subscription is DISTINCT from circle contributions,
-//     from the entry fee, and from the $14.99 Premium plan — never conflated.
+//   • The $14 membership ("participation" in the API) is DISTINCT from circle
+//     contributions and from the entry fee — never conflated.
+//   • Checkout starts only when the API quotes exactly MEMBERSHIP_CENTS. Until the
+//     server has the $14 price, members see that billing isn't open yet.
 //   • Participation checkout is Stripe-hosted + safeUrl-gated; checkout is NEVER
 //     activation (return polls backend truth); cancel re-fetches (no optimistic
 //     flip). No refund or admin action here (later increments).
@@ -73,7 +75,7 @@ function normalizeParticipation(p) {
     canJoin: p.can_join === true,
     status: String(p.status || 'NONE').toUpperCase(),
     trialEnd: p.trial_end || null,
-    priceCents: Number.isFinite(p.price_cents) ? p.price_cents : 999,
+    billingOpen: p.price_cents === MEMBERSHIP_CENTS,   // any other price is an old one: never start a checkout for it
   };
 }
 
@@ -112,37 +114,38 @@ async function loadCatalog(userInitiated) {
 function catalogAnnounce(msg) { const el = document.getElementById('catalogLiveStatus'); if (el) { el.textContent = ''; el.textContent = msg; } }
 function catalogSkeleton() { return `<div class="catalog-grid">${Array.from({ length: 3 }).map(() => '<div class="catalog-card"><div class="spinner"></div></div>').join('')}</div>`; }
 
-// Discloses the $9.99 participation subscription and REFLECTS the member's current
+// Discloses the $14 membership and REFLECTS the member's current
 // joining access from /participation/me. Never grants or computes access here.
 function catalogGateBanner() {
   const p = catalogState.part;
-  const price = p && p.ok ? fmt$(p.priceCents) : '$9.99';
   const trialWhen = (p && p.ok && p.trialEnd) ? fmtDate(p.trialEnd) : '';   // '' if missing/invalid
   let state;
   if (!p || !p.ok) {
-    state = '<p class="catalog-gate__state hint-muted">Your participation status is unavailable right now.</p>';
+    state = '<p class="catalog-gate__state hint-muted">Your membership status is unavailable right now.</p>';
   } else if (p.canJoin && p.status === 'TRIALING') {
     state = `<p class="catalog-gate__state catalog-gate__state--ok">✓ You're on a free trial — full joining access${trialWhen ? ` until ${esc(trialWhen)}` : ''}.</p>`;
   } else if (p.canJoin) {
-    state = '<p class="catalog-gate__state catalog-gate__state--ok">✓ Your participation subscription is active — you can join circles.</p>';
+    state = '<p class="catalog-gate__state catalog-gate__state--ok">✓ Your membership is active — you can join circles.</p>';
   } else if (p.status === 'PAST_DUE') {
-    state = "<p class=\"catalog-gate__state\">Your participation subscription needs attention — joining is paused until it's resolved.</p>";
+    state = "<p class=\"catalog-gate__state\">Your membership needs attention — joining is paused until it's resolved.</p>";
   } else if (p.status === 'NONE' || p.status === 'CANCELED' || p.status === 'CANCELLED') {
-    state = "<p class=\"catalog-gate__state\">You don't have a participation subscription yet — you can still browse everything below.</p>";
+    state = "<p class=\"catalog-gate__state\">You don't have a membership yet — you can still browse everything below.</p>";
   } else {
     // Any other non-join state (incl. a backend status/can_join disagreement, e.g.
     // TRIALING/ACTIVE with can_join:false): deny join with a NEUTRAL message —
     // never claim access, and never contradict the reported subscription status.
-    state = "<p class=\"catalog-gate__state\">Joining isn't available on your current participation status — you can still browse everything below.</p>";
+    state = "<p class=\"catalog-gate__state\">Joining isn't available on your current membership status — you can still browse everything below.</p>";
   }
   // Action reflects backend state: subscribed → cancel; not subscribed → subscribe;
   // past-due → update payment. Checkout is Stripe-hosted; NEVER activation here.
   let action = '';
   if (p && p.ok) {
     if (p.canJoin) {
-      action = '<div class="catalog-gate__actions"><button type="button" class="btn btn-ghost btn--sm" onclick="openParticipationCancel(event)">Cancel participation</button></div>';
+      action = '<div class="catalog-gate__actions"><button type="button" class="btn btn-ghost btn--sm" onclick="openParticipationCancel(event)">Cancel membership</button></div>';
     } else if (p.status === 'NONE' || p.status === 'CANCELED' || p.status === 'CANCELLED') {
-      action = `<div class="catalog-gate__actions"><button type="button" class="btn btn-primary btn--sm" onclick="startParticipationCheckout(this)">Start participation (${esc(price)}/mo)</button></div>`;
+      action = p.billingOpen
+        ? '<div class="catalog-gate__actions"><button type="button" class="btn btn-primary btn--sm" onclick="startParticipationCheckout(this)">Start membership ($14/month)</button></div>'
+        : '<p class="catalog-gate__state hint-muted">Billing isn\'t open yet. Nobody is charged during the beta.</p>';
     } else if (p.status === 'PAST_DUE') {
       // A PAST_DUE member ALREADY has a subscription — never route them through the
       // NEW-subscription checkout (risks a duplicate/second subscription). Send to
@@ -150,12 +153,12 @@ function catalogGateBanner() {
       action = '<div class="catalog-gate__actions"><button type="button" class="btn btn-ghost btn--sm" onclick="nav(\'notifications\')">Get billing help</button></div>';
     }
   }
-  return `<section class="catalog-gate" aria-label="SOL Circle participation">
+  return `<section class="catalog-gate" aria-label="MySol membership">
     <div class="catalog-gate__head">
-      <h2 class="catalog-gate__title">Browsing is open — joining needs participation</h2>
-      <span class="catalog-gate__price">${esc(price)}<span class="catalog-gate__per">/month</span></span>
+      <h2 class="catalog-gate__title">Browsing is open — joining needs a membership</h2>
+      <span class="catalog-gate__price">$14<span class="catalog-gate__per">/month</span></span>
     </div>
-    <p class="catalog-gate__body">Anyone can browse the SOL Circle catalog. To <strong>join</strong> a circle you need an active <strong>SOL Circle participation</strong> subscription (or a free trial). Participation is separate from your circle contributions, from any entry fee, and from the SOL Premium plan.</p>
+    <p class="catalog-gate__body">Anyone can browse these circles. To <strong>join</strong> one you need the <strong>$14 a month MySol membership</strong>, which starts with your first circle. It is separate from what you pay into the circle and from any entry fee.</p>
     ${state}${action}
   </section>`;
 }
@@ -250,7 +253,9 @@ function catalogDetailCTA(o, el, id, fee) {
     if (fee == null) return '<button type="button" class="btn btn-ghost" disabled>Entry fee unavailable — try again shortly</button>';
     return `<button type="button" class="btn btn-primary" id="catJoinBtn" onclick="doCatalogJoin('${esc(id)}',this)">Confirm &amp; join this circle</button>`;
   }
-  if (el.subscription === 'todo') return '<button type="button" class="btn btn-primary" onclick="startParticipationCheckout(this)">Start participation to join</button>';
+  if (el.subscription === 'todo') return catalogState.part.billingOpen
+    ? '<button type="button" class="btn btn-primary" onclick="startParticipationCheckout(this)">Start membership to join</button>'
+    : '<button type="button" class="btn btn-ghost" disabled>Billing isn\'t open yet</button>';
   if (el.kyc === 'todo') return `<button type="button" class="btn btn-primary" onclick="closeCatalogDetail();nav('kyc')">Verify your identity to join</button>`;
   if (el.bank === 'todo') return `<button type="button" class="btn btn-primary" onclick="closeCatalogDetail();nav('bank')">Connect a bank to join</button>`;
   return '<button type="button" class="btn btn-ghost" disabled>Joining unavailable</button>';
@@ -283,12 +288,12 @@ function renderCatalogDetail() {
       </dl>
       <div class="disc-detail__rules"><h4>Before you join</h4><ul>
         <li>Joining creates a recurring contribution obligation of ${contribution} ${esc(cadence)} until the circle completes.</li>
-        <li>SOL Circle participation ($9.99/mo, or a free trial) is required to join — separate from your contributions, the entry fee, and the SOL Premium plan.</li>
+        <li>The $14 a month MySol membership is required to join. It is separate from what you pay into the circle and from the entry fee.</li>
         ${fee != null && fee > 0 ? `<li>The ${fmt$(fee)} entry fee is refundable until the circle starts; once it activates it is non-refundable.</li>` : ''}
         <li>A circle is a savings arrangement, not an investment — no profit or guaranteed return. Payout order and timing depend on the circle's rules and completing your contributions; no date or position is guaranteed.</li>
       </ul></div>
       <div class="disc-detail__elig"><h4>Your eligibility</h4><ul class="disc-elig__list">
-        ${discEligItem(el && el.subscription, 'SOL Circle participation', 'Participation required to join')}
+        ${discEligItem(el && el.subscription, 'MySol membership', 'Membership required to join')}
         ${discEligItem(el && el.kyc, 'Identity verified', 'Verify your identity')}
         ${discEligItem(el && el.bank, 'Bank account connected', 'Connect a bank account')}
       </ul></div>
@@ -325,7 +330,7 @@ function catalogJoinError(ex) {
   const m = (ex && ex.message) ? String(ex.message) : '';
   if (/already a member|already joined/i.test(m)) return "You're already a member of this circle.";
   if (/full|capacity/i.test(m)) return 'This circle just filled up. Try another open circle.';
-  if (/participation|subscription/i.test(m)) return 'SOL Circle participation is required to join.';
+  if (/participation|subscription/i.test(m)) return 'You need the MySol membership to join.';
   if (/kyc|identity/i.test(m)) return 'Complete identity verification first.';
   if (/bank/i.test(m)) return 'You need a verified bank account before joining.';
   if (/account status|inactive|not active/i.test(m)) return 'Your account is not active. Please contact support.';
@@ -333,7 +338,7 @@ function catalogJoinError(ex) {
 }
 
 // ── Participation subscribe / cancel (Increment 3) ────────────────────────────
-// The $9.99/mo SOL Circle participation subscription. STRIPE IS THE SOURCE OF
+// The $14/mo MySol membership. STRIPE IS THE SOURCE OF
 // TRUTH: checkout is NEVER treated as activation; returning from checkout POLLS
 // /participation/me (never assumes subscribed); cancel re-fetches backend truth
 // (no optimistic flip). Mirrors the audited premium.js checkout/cancel.
@@ -341,7 +346,7 @@ let _partCancelTrigger = null;
 
 // Hand off to Stripe-hosted checkout. NOT activation — the page navigates away.
 async function startParticipationCheckout(btn) {
-  if (!featureOn('catalog') || !SolGuard.acquire('participation:checkout')) return;
+  if (!featureOn('catalog') || !catalogState.part.billingOpen || !SolGuard.acquire('participation:checkout')) return;
   const label = btn ? btn.textContent : '';   // preserve the invoking button's real label for the error path
   if (btn) { btn.disabled = true; btn.textContent = 'Starting checkout…'; }
   try {
@@ -352,7 +357,7 @@ async function startParticipationCheckout(btn) {
     // lock intentionally HELD — the page is navigating away
   } catch (e) {
     catalogAnnounce('Checkout could not be started.');
-    if (btn) { btn.disabled = false; btn.textContent = label || 'Start participation'; }
+    if (btn) { btn.disabled = false; btn.textContent = label || 'Start membership'; }
     SolGuard.release('participation:checkout');   // released only on the error (non-navigate) path
   }
 }
@@ -362,13 +367,13 @@ function openParticipationCancel(ev) {
   _partCancelTrigger = (ev && ev.currentTarget) || document.activeElement;
   const content = document.getElementById('participationCancelContent');
   content.innerHTML = `
-    <h3 id="partCancelTitle">Cancel SOL Circle participation?</h3>
+    <h3 id="partCancelTitle">Cancel your MySol membership?</h3>
     <div id="partCancelBody">
-      <p>Participation lets you join circles. Cancelling turns off renewal — you keep access through the end of your current period, and you stay in any circles you've already joined.</p>
-      <p class="hint-muted">This doesn't affect your circle contributions, any entry fee you've already paid, or the SOL Premium plan.</p>
+      <p>Your membership lets you join circles. Cancelling turns off renewal — you keep access through the end of your current period, and you stay in any circles you've already joined.</p>
+      <p class="hint-muted">This doesn't affect what you pay into your circles or any entry fee you've already paid.</p>
     </div>
     <p class="err" id="partCancelErr" role="alert" style="display:none"></p>
-    <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeParticipationCancel()">Keep participation</button><button type="button" class="btn btn-primary" id="partCancelConfirm" onclick="confirmCancelParticipation()">Cancel participation</button></div>`;
+    <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeParticipationCancel()">Keep membership</button><button type="button" class="btn btn-primary" id="partCancelConfirm" onclick="confirmCancelParticipation()">Cancel membership</button></div>`;
   SolDialog.open('participationCancelDialog', { opener: _partCancelTrigger, initialFocus: '.btn-ghost', canClose: () => !SolGuard.isLocked('participation:cancel'), onClose: () => { _partCancelTrigger = null; } });
 }
 
@@ -384,13 +389,13 @@ async function confirmCancelParticipation() {
   try {
     await api('/participation/cancel', { method: 'POST' });   // backend-authoritative; renewal off at period end
     closeParticipationCancel(true);
-    catalogAnnounce('Participation renewal turned off. You keep access through the end of the current period.');
+    catalogAnnounce('Membership renewal turned off. You keep access through the end of the current period.');
     await loadCatalog();   // re-fetch /participation/me — NEVER optimistically flip to canceled
     const h = document.querySelector('#catalogList .catalog-gate__title'); if (h) { h.setAttribute('tabindex', '-1'); try { h.focus(); } catch (e) {} }   // re-land focus after the opener is destroyed
   } catch (e) {
     const err = document.getElementById('partCancelErr');
-    if (err) { err.textContent = "We couldn't cancel participation. Please try again, or contact support."; err.style.display = 'block'; }
-    if (btn) { btn.disabled = false; btn.textContent = 'Cancel participation'; }
+    if (err) { err.textContent = "We couldn't cancel your membership. Please try again, or contact support."; err.style.display = 'block'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Cancel membership'; }
     if (keep) keep.disabled = false;   // restore the dismiss path only after a failed attempt
   } finally { SolGuard.release('participation:cancel'); }
 }

@@ -14,7 +14,7 @@ async function loadTrust() {
     const badges = t.badges||[];
     const badgeGrid = badges.length ? `<div class="cards">${badges.map(b=>`<div class="card" style="text-align:center"><div style="font-size:1.5rem">🏅</div><div style="font-weight:700;font-size:.9rem">${esc(b.title)}</div><div style="font-size:.75rem;color:var(--muted)">${esc(b.description||'')}</div></div>`).join('')}</div>` : '<div class="empty">No badges yet — pay on time and complete circles to earn them.</div>';
     el.innerHTML = `
-      <div class="card" style="text-align:center;margin-bottom:1.5rem;border-color:rgba(232,147,36,.3)">
+      <div class="card" style="text-align:center;margin-bottom:1.5rem;border-color:var(--sol-300)">
         <div style="font-size:3rem;font-weight:800;color:var(--gold);font-family:var(--font-display)">${t.sol_score}</div>
         <div style="font-size:.85rem;color:var(--muted)">of ${t.max_score} · SOL Score</div>
         <div style="background:rgba(0,0,0,.08);border-radius:99px;height:10px;overflow:hidden;margin-top:.75rem"><div style="background:linear-gradient(90deg,var(--gold),var(--green));height:100%;width:${pct}%"></div></div>

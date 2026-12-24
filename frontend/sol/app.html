@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- Sol app v3 — warm-trust redesign (build 2026-06-17). Re-skinned onto the
+<!-- Sol app v3 — noir/blanc/citron redesign (build 2026-06-17). Re-skinned onto the
      shared design system; money logic + api() calls preserved from v2. -->
-<html lang="en">
+<html lang="en" class="sol-dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,7 +31,7 @@
 </defs></svg>
 
 <aside class="sidebar">
-  <div class="logo-wrap"><img src="/sol/assets/sol-logo.svg" alt="Sol"></div>
+  <div class="logo-wrap"><img src="/sol/assets/sol-logo-dark.svg" alt="Sol"></div>
   <div class="user-info"><div class="user-email" id="userEmail">Loading…</div></div>
   <nav class="nav-groups" aria-label="Primary">
     <div class="nav-section">Overview</div>
@@ -57,7 +57,7 @@
     <button type="button" class="nav-item" data-page="community" onclick="nav('community')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-community"/></svg> Community</button>
 
     <div class="nav-section">Account</div>
-    <button type="button" class="nav-item" data-page="premium" onclick="nav('premium')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-premium"/></svg> Premium</button>
+    <button type="button" class="nav-item" data-page="premium" onclick="nav('premium')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-premium"/></svg> Membership</button>
     <button type="button" class="nav-item" data-page="admin" data-feature="catalog" data-admin hidden onclick="nav('admin')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-circles"/></svg> Circle admin</button>
     <button type="button" class="nav-item logout" onclick="logout()"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-signout"/></svg> Sign out</button>
   </nav>
@@ -303,12 +303,12 @@
     <div id="trustContent"><div class="spinner"></div></div>
   </div>
 
-  <!-- Premium -->
+  <!-- Membership (page key stays "premium": links, notifications and Stripe returns use it) -->
   <div class="page" id="page-premium">
     <div id="premiumLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
     <div class="kyc-head">
-      <h1>SOL Premium</h1>
-      <p class="sub">Manage your membership, billing status, and Premium benefits.</p>
+      <h1>Membership</h1>
+      <p class="sub">What MySol costs, and your billing history.</p>
     </div>
     <div id="premiumContent"><div class="spinner"></div></div>
     <!-- Cancel-membership confirmation dialog (focus-trapped, Escape-to-close) -->
@@ -576,7 +576,7 @@
       <button type="button" class="more-item" onclick="navMore('kyc')"><svg class="ic" aria-hidden="true"><use href="#ic-verify"/></svg>Verify ID</button>
       <button type="button" class="more-item" onclick="navMore('trust')"><svg class="ic" aria-hidden="true"><use href="#ic-score"/></svg>SOL Score</button>
       <button type="button" class="more-item" onclick="navMore('community')"><svg class="ic" aria-hidden="true"><use href="#ic-community"/></svg>Community</button>
-      <button type="button" class="more-item" onclick="navMore('premium')"><svg class="ic" aria-hidden="true"><use href="#ic-premium"/></svg>Premium</button>
+      <button type="button" class="more-item" onclick="navMore('premium')"><svg class="ic" aria-hidden="true"><use href="#ic-premium"/></svg>Membership</button>
     </div>
   </div>
 </div>

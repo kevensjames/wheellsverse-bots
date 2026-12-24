@@ -8,6 +8,10 @@ window.SOL_FEATURES = {
   catalog: false,   // Phase 3 — Circle Catalog browse (mock-backed; backend is a separate repo)
 };
 
+// MySol's one price, $14 a month. A checkout may only start when the API quotes
+// exactly this, so an older price on the server can never be charged from here.
+const MEMBERSHIP_CENTS = 1400;
+
 // Reveal flag-gated UI: any element with data-feature="X" is shown iff
 // SOL_FEATURES.X is true. Elements ALSO carrying data-admin are shown only when
 // the current member is an admin (backend-authoritative — this is UX-only; the

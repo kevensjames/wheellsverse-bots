@@ -1,15 +1,8 @@
 <svg viewBox="0 0 150 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sol">
-  <defs>
-    <linearGradient id="solGrad2" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F4A93C"/>
-      <stop offset="1" stop-color="#C9781F"/>
-    </linearGradient>
-  </defs>
-  <!-- mark -->
-  <circle cx="24" cy="24" r="18" fill="none" stroke="url(#solGrad2)" stroke-width="3.2"
-          stroke-linecap="round" stroke-dasharray="13 9.6" transform="rotate(-18 24 24)"/>
-  <circle cx="24" cy="24" r="8.5" fill="url(#solGrad2)"/>
-  <!-- wordmark (Space Grotesk; falls back to system geometric sans) -->
-  <text x="52" y="32" font-family="'Space Grotesk',system-ui,sans-serif" font-size="27"
-        font-weight="700" letter-spacing="-0.5" fill="#0E1726">Sol</text>
+  <rect width="48" height="48" rx="11" fill="#0B0B0C"/>
+  <circle cx="24" cy="24" r="14.5" fill="none" stroke="#C6F432" stroke-width="2.8"
+          stroke-linecap="round" stroke-dasharray="10.4 7.8" transform="rotate(-18 24 24)"/>
+  <circle cx="24" cy="24" r="6.5" fill="#C6F432"/>
+  <text x="58" y="33" font-family="'Geist',system-ui,sans-serif" font-size="27"
+        font-weight="600" letter-spacing="-0.6" fill="#0B0B0C">Sol</text>
 </svg>

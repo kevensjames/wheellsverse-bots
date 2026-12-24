@@ -88,7 +88,7 @@ function renderDashHero(D) {
       </div>
     </div>
     <div class="hero-orb">
-      <span class="premium-pill${premium ? ' is-premium' : ''}">${premium ? 'Premium' : 'Free plan'}</span>
+      ${premium ? '<span class="premium-pill is-premium">Premium</span>' : ''}
       <canvas id="solOrb" width="220" height="220" aria-hidden="true"></canvas>
     </div>`;
   SolOrb.render({ premium, progress: dashOrbProgress(D) });
@@ -164,13 +164,15 @@ function renderDashScore(D) {
 
 function renderDashPremium(D) {
   const el = document.getElementById('dashPremium'); if (!el) return;
-  if (!D.ok.sub) { el.innerHTML = dashCardError('Premium'); return; }
-  const s = D.sub || {}, renew = s.current_period_end ? fmtDate(s.current_period_end) : null;
+  if (!D.ok.sub) { el.innerHTML = dashCardError('Membership'); return; }
+  // The old Premium plan shows only to someone who still holds it; everyone else
+  // sees MySol's one price. The API's price_cents is the old plan's, so it isn't used.
+  const s = D.sub || {}, old = !!s.is_premium, renew = s.current_period_end ? fmtDate(s.current_period_end) : null;
   let body;
   if (s.is_premium && s.cancel_at_period_end) body = `<span class="status status--warning">Cancellation scheduled</span><p class="hint-muted">Active through ${renew || 'the current period'}.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('premium')">Manage</button>`;
   else if (s.is_premium) body = `<span class="status status--active">Active</span><p class="hint-muted">Renews ${renew || 'monthly'}.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('premium')">Manage subscription</button>`;
-  else body = `<div class="premium-price">${s.price_cents != null ? `<span class="tnum">${fmt$(s.price_cents)}</span><span class="premium-per">/month</span>` : `<span class="hint-muted">Price unavailable</span>`}</div><ul class="premium-benefits"><li>Enhanced circle recommendations</li><li>Advanced insights</li><li>Priority support</li></ul><button type="button" class="btn btn-primary btn--sm" onclick="nav('premium')">Go Premium</button>`;
-  el.innerHTML = `<div class="side-card premium-card" role="group" aria-label="SOL Premium"><div class="premium-card__sheen" aria-hidden="true"></div><h3>SOL Premium</h3>${body}</div>`;
+  else body = `<div class="premium-price"><span class="tnum">$14</span><span class="premium-per">/month</span></div><p class="hint-muted">Starts with your first circle. Nobody is charged during the beta.</p><button type="button" class="btn btn-ghost btn--sm" onclick="nav('premium')">See what it covers</button>`;
+  el.innerHTML = `<div class="side-card premium-card" role="group" aria-label="Membership"><div class="premium-card__sheen" aria-hidden="true"></div><h3>${old ? 'SOL Premium' : 'Membership'}</h3>${body}</div>`;
 }
 
 function renderDashGoals(D) {
@@ -226,9 +228,9 @@ const SolOrb = (function () {
     ctx.clearRect(0, 0, w, h);
     const a = t * 0.0004, lx = cx + Math.cos(a) * r * 0.55 + px * 12, ly = cy + Math.sin(a) * r * 0.55 + py * 12;
     const g = ctx.createRadialGradient(lx, ly, r * 0.08, cx, cy, r);
-    g.addColorStop(0, opts.premium ? '#FFE7C0' : '#FBD9A2');
-    g.addColorStop(0.55, opts.premium ? '#F4A93C' : '#E89324');
-    g.addColorStop(1, opts.premium ? '#B4700F' : '#8A5316');
+    g.addColorStop(0, opts.premium ? '#F5FDDD' : '#EEFBC4');
+    g.addColorStop(0.55, opts.premium ? '#D5F866' : '#C6F432');
+    g.addColorStop(1, opts.premium ? '#8FB31F' : '#6E8C12');
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.stroke();
     if (opts.progress > 0) {
@@ -272,7 +274,7 @@ async function consumePendingInvite() {
     // Circles page's "Join with invite code" form.
     const warn = document.createElement('div');
     warn.className = 'card';
-    warn.style.cssText = 'max-width:none;margin-bottom:1rem;border-color:rgba(232,147,36,.3);background:rgba(232,147,36,.05)';
+    warn.style.cssText = 'max-width:none;margin-bottom:1rem;border-color:var(--sol-300);background:var(--sol-50)';
     warn.innerHTML = `<div style="font-weight:600;color:var(--gold);margin-bottom:.25rem">Invite pending</div>
       <div style="font-size:.85rem;color:var(--muted)">Couldn't auto-join (${esc((e.message || '').slice(0,80))}). Your invite code:
       <code style="color:var(--sol-600);background:var(--surface-2);padding:.15rem .4rem;border-radius:.3rem">${esc(code)}</code>.
@@ -337,7 +339,7 @@ async function loadOnboarding() {
     const ctaBtn = s.done ? '' :
       `<button type="button" class="btn btn-ghost" style="font-size:.75rem;padding:.35rem .75rem" onclick="nav('${s.page}')">${s.cta} →</button>`;
     el.innerHTML = `
-      <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:rgba(14,23,38,.04);border-radius:.5rem;opacity:${s.done ? 0.6 : 1}">
+      <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:var(--surface-2);border-radius:.5rem;opacity:${s.done ? 0.6 : 1}">
         <div style="font-size:1.1rem;width:1.5rem;text-align:center">${icon}</div>
         <div style="flex:1;min-width:0">
           <div style="font-size:.9rem;font-weight:${s.done ? 500 : 600};${s.done ? 'text-decoration:line-through' : ''}">${s.title}</div>

@@ -2,297 +2,272 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sol — Savings circles that pay you back, in turn</title>
-<meta name="description" content="Join a trusted circle of 20. Everyone contributes $200/month; one member receives the pool each cycle — until everyone's been paid. Bank-grade, KYC-verified, powered by Dwolla.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySol: save together, get paid in turn</title>
+<meta name="description" content="A savings circle with a record everyone can check. You all pay the same each month, and one of you takes home the whole pot. $14 a month, and nothing taken from the pot.">
+<meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="/sol/assets/sol-mark.svg" type="image/svg+xml">
-<meta property="og:title" content="Sol — Savings circles that pay you back, in turn">
-<meta property="og:description" content="A rotating savings circle: contribute together, get the pool when it's your turn.">
+<link rel="preload" href="/sol/assets/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/sol/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/sol/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/sol/assets/site.css">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://app.wheellsverse.com/sol/assets/hero.webp">
-<meta property="og:url" content="https://app.wheellsverse.com/sol">
+<meta property="og:site_name" content="MySol">
+<meta property="og:title" content="MySol: save together, get paid in turn">
+<meta property="og:description" content="A savings circle with a record everyone can check. You all pay the same each month, and one of you takes home the whole pot. $14 a month, and nothing taken from the pot.">
+<meta property="og:url" content="https://wheellsverse.com/sol">
+<meta property="og:image" content="https://wheellsverse.com/sol/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A circle of ten people around a table, sending coins to the person whose turn it is.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/sol/sol-design-system.css">
-<style>
-/* Landing-specific styles, built on the Sol design-system tokens. */
-body{background:var(--paper);color:var(--ink-900)}
-.wrap{position:relative;z-index:1}
-
-/* sunrise ambience */
-.sunrise{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(70% 55% at 78% 18%, rgba(244,169,60,.22) 0%, transparent 60%),
-    radial-gradient(60% 50% at 12% 8%, rgba(229,101,75,.10) 0%, transparent 55%)}
-
-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
-  padding:.9rem 1.5rem;background:rgba(251,250,247,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-nav .brand{display:flex;align-items:center;gap:.5rem}
-nav .brand img{height:30px}
-.nav-links{display:flex;gap:.75rem;align-items:center}
-
-/* hero */
-.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:2.5rem;align-items:center;
-  max-width:72rem;margin:0 auto;padding:4.5rem 1.5rem 3rem}
-.hero h1{font-size:clamp(2.3rem,5vw,3.6rem);line-height:1.08;letter-spacing:-.02em;margin-bottom:1rem}
-.hero h1 .grad{color:var(--sol-600);background:linear-gradient(120deg,var(--sol-600),var(--sol-400));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-@supports not ((-webkit-background-clip:text) or (background-clip:text)){.hero h1 .grad{-webkit-text-fill-color:var(--sol-600)}}
-.hero p.lede{font-size:1.15rem;color:var(--ink-700);max-width:34rem;margin-bottom:1.75rem}
-.hero-cta{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem}
-.trust-strip{display:flex;gap:1.25rem;flex-wrap:wrap;color:var(--ink-500);font-size:.85rem;font-weight:500}
-.trust-strip span{display:inline-flex;align-items:center;gap:.4rem}
-.hero-art{position:relative}
-.hero-art img{width:100%;border-radius:1.25rem;box-shadow:var(--shadow-2);display:block;aspect-ratio:16/10;object-fit:cover;background:linear-gradient(135deg,var(--sol-200),var(--sol-400))}
-.hero-art .ring{position:absolute;top:-18px;left:-18px;width:64px;opacity:.9}
-
-section.band{position:relative;z-index:1;max-width:72rem;margin:0 auto;padding:3.5rem 1.5rem}
-.band h2{text-align:center;font-size:clamp(1.6rem,3.5vw,2.2rem);margin-bottom:.5rem}
-.band .sub{text-align:center;color:var(--ink-500);margin-bottom:2.5rem}
-
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem}
-.statc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.5rem;text-align:center;box-shadow:var(--shadow-1)}
-.statc .v{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--sol-600);font-variant-numeric:tabular-nums}
-.statc .l{font-size:.8rem;color:var(--ink-500);margin-top:.25rem}
-
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.25rem}
-.stepc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.6rem;box-shadow:var(--shadow-1)}
-.stepc .n{width:2.1rem;height:2.1rem;border-radius:50%;background:linear-gradient(135deg,var(--sol-400),var(--sol-600));
-  color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;margin-bottom:.9rem}
-.stepc h3{font-size:1.05rem;margin-bottom:.4rem}
-.stepc p{color:var(--ink-500);font-size:.9rem;margin:0;line-height:1.55}
-
-.cards4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem}
-.featc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.5rem;box-shadow:var(--shadow-1)}
-.featc .ic{font-size:1.5rem;margin-bottom:.5rem}
-.featc h3{font-size:1rem;margin-bottom:.4rem}
-.featc p{color:var(--ink-500);font-size:.86rem;margin:0;line-height:1.55}
-
-.faq{max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:.6rem}
-.faq details{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:1rem 1.2rem}
-.faq summary{font-family:var(--font-display);font-weight:600;cursor:pointer}
-.faq p{color:var(--ink-500);font-size:.92rem;line-height:1.6;margin:.75rem 0 0}
-
-.cta-banner{max-width:44rem;margin:1rem auto 4rem;text-align:center;
-  background:linear-gradient(135deg,rgba(244,169,60,.14),rgba(229,101,75,.10));
-  border:1px solid var(--sol-200);border-radius:1.5rem;padding:3rem 2rem}
-.cta-banner h2{margin-bottom:.5rem}
-.cta-banner p{color:var(--ink-500);margin-bottom:1.75rem}
-
-footer{border-top:1px solid var(--line);padding:1.5rem;display:flex;justify-content:space-between;
-  align-items:center;flex-wrap:wrap;gap:1rem;color:var(--ink-500);font-size:.82rem}
-footer a{color:var(--ink-500)} footer a:hover{color:var(--sol-600)}
-.foot-links{display:flex;gap:1.25rem}
-
-/* Buttons used by the PRESERVED auth modal markup + hero CTAs.
-   (kept class names .btn/.btn-primary/.btn-ghost so the existing onclick markup
-   needs no change — only restyled to the warm-trust palette.) */
-.btn-primary{background:var(--sol-500);color:var(--ink-900);border:1px solid transparent}
-.btn-primary:hover{background:var(--sol-400);box-shadow:var(--shadow-glow)}
-.btn-ghost{background:transparent;color:var(--ink-800);border:1px solid var(--line)}
-.btn-ghost:hover{background:var(--surface-2)}
-
-/* ── Auth modal — restyled (markup + JS preserved verbatim) ── */
-.modal-bg{display:none;position:fixed;inset:0;z-index:100;background:rgba(14,23,38,.55);
-  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1rem}
-.modal-bg.open{display:flex}
-.modal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  padding:2rem;width:100%;max-width:400px;position:relative;box-shadow:var(--shadow-2)}
-.modal h2{font-size:1.25rem;margin-bottom:1.25rem}
-.modal .close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--ink-300);font-size:1.25rem;cursor:pointer;line-height:1}
-.modal .field{margin-bottom:1rem}
-.modal .field label{display:block;font-size:.8rem;color:var(--ink-700);margin-bottom:.35rem}
-.modal .field input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
-  padding:.6rem .85rem;color:var(--ink-900);font:inherit;outline:none}
-.modal .field input:focus{border-color:var(--sol-500);box-shadow:0 0 0 3px var(--sol-200)}
-.err{color:var(--danger-700);font-size:.8rem;margin-bottom:.75rem;display:none}
-.tab-row{display:flex;gap:.5rem;margin-bottom:1.5rem}
-.tab{flex:1;padding:.55rem;border-radius:var(--r-md);background:transparent;border:1px solid var(--line);
-  color:var(--ink-500);cursor:pointer;font-family:var(--font-display);font-size:.9rem}
-.tab.active{background:var(--sol-200);border-color:var(--sol-500);color:var(--sol-600)}
-
-@media (max-width:760px){
-  .hero{grid-template-columns:1fr;padding-top:2.5rem}
-  .hero-art{order:-1}
-}
-</style>
 </head>
 <body>
-<div class="sunrise"></div>
-<div class="wrap">
+<a class="skip" href="#main">Skip to the page</a>
 
-<nav>
-  <span class="brand"><img src="/sol/assets/sol-logo.svg" alt="Sol"></span>
-  <div class="nav-links">
-    <a href="#how" class="btn btn-ghost btn--sm">How it works</a>
-    <button class="btn btn-primary btn--sm" onclick="openModal('login')">Sign in</button>
-  </div>
-</nav>
-
-<section class="hero">
-  <div>
-    <h1>Save together.<br><span class="grad">Get paid in turn.</span></h1>
-    <p class="lede">The safe way to save in a circle. 20 bank-verified members each contribute $200 a month; every cycle, one receives the whole pool — and every payout is <strong>settlement-protected</strong>, so the pool only ever pays out money it truly holds. Like the sun, your turn always comes around.</p>
-    <div class="hero-cta">
-      <button class="btn btn-primary" style="padding:.8rem 1.8rem;font-size:1rem" onclick="openModal('register')">Start saving →</button>
-      <a href="#how" class="btn btn-ghost" style="padding:.8rem 1.8rem;font-size:1rem">See how it works</a>
-    </div>
-    <div class="trust-strip">
-      <span>⏳ Settlement-protected payouts</span>
-      <span>🔒 Bank-grade encryption</span>
-      <span>🛡️ KYC-verified members</span>
-      <span>🏦 Powered by Dwolla</span>
+<header class="bar">
+  <div class="shell">
+    <a class="brand" href="/sol"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#C6F432"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="#0B0B0C" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="10.4 7.8" transform="rotate(-18 24 24)"/><circle cx="24" cy="24" r="6.5" fill="#0B0B0C"/></svg>MySol</a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#price">Price</a>
+      <a href="#questions">Questions</a>
+    </nav>
+    <div class="btns">
+      <button type="button" class="btn btn--line" onclick="openModal('login')">Sign in</button>
+      <button type="button" class="btn btn--lime" onclick="openModal('register')">Sign up</button>
     </div>
   </div>
-  <div class="hero-art">
-    <img src="/sol/assets/hero.webp" alt="A warm, diverse group of friends gathered together at sunrise"
-         onerror="this.style.background='linear-gradient(135deg,var(--sol-200),var(--sol-500))';this.removeAttribute('src')">
-    <img class="ring" src="/sol/assets/sol-mark.svg" alt="">
+</header>
+
+<main id="main">
+<section class="noir hero">
+  <div class="shell">
+    <div class="words">
+      <h1>Save together. Get paid in turn.</h1>
+      <p class="lead">Everyone in the circle pays the same amount each month, and one of you takes home the whole pot. MySol keeps the record, for $14 a month.</p>
+      <div class="cta">
+        <button type="button" class="btn btn--lime btn--big" onclick="openModal('register')">Create a free account</button>
+        <a class="btn btn--line btn--big" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="stage" data-stage="circle">
+      <img src="/sol/assets/art/circle.svg" width="900" height="689" alt="Ten people sit around a table. Each one sends a coin straight to the person whose turn it is." fetchpriority="high">
+      <canvas aria-hidden="true"></canvas>
+      <button type="button" class="motion" aria-pressed="false" aria-label="Pause the animation"></button>
+    </figure>
+    <div class="try">
+      <div class="now"><b id="nowTitle">Month 3 of 10</b><span id="nowText">It's your turn. You take home $2,000.</span></div>
+      <div class="dial"><label for="people">People in the circle</label><output id="peopleOut" for="people">10</output><input id="people" type="range" min="2" max="20" value="10"></div>
+      <div class="dial"><label for="turn">Your turn</label><output id="turnOut" for="turn">month 3</output><input id="turn" type="range" min="1" max="10" value="3"></div>
+      <p class="fine quiet">This example uses $200 a month each. You're the lime one. MySol is in limited beta: marking payments isn't switched on yet, and nobody is charged the $14.</p>
+    </div>
   </div>
 </section>
 
-<section class="band">
-  <div class="stats">
-    <div class="statc"><div class="v tnum">$3,600</div><div class="l">Payout per cycle</div></div>
-    <div class="statc"><div class="v tnum">20</div><div class="l">Members per circle</div></div>
-    <div class="statc"><div class="v tnum">$200</div><div class="l">Monthly contribution</div></div>
-    <div class="statc"><div class="v tnum">10%</div><div class="l">Platform fee</div></div>
+<section class="band band--arc blanc how" id="how">
+  <div class="shell">
+    <div class="top">
+      <h2>The circle you know, with a record everyone can check.</h2>
+    </div>
+    <div class="split">
+      <div><div class="stage"><canvas aria-hidden="true"></canvas><button type="button" class="motion" aria-pressed="false" aria-label="Pause the animation"></button></div></div>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3><span>1</span>Show who you are</h3>
+            <p>Signing up is free. Before you start or join a circle, MySol checks your ID. Everyone else in the circle goes through the same check.</p>
+          </div>
+          <img src="/sol/assets/art/step-1.svg" width="800" height="525" alt="" loading="lazy">
+        </li>
+        <li>
+          <div>
+            <h3><span>2</span>Take your seat</h3>
+            <p>Start a private circle and send people the code, or join one with a code you were given. You see the monthly amount and the size of the circle before you join.</p>
+          </div>
+          <img src="/sol/assets/art/step-2.svg" width="800" height="612" alt="" loading="lazy">
+        </li>
+        <li>
+          <div>
+            <h3><span>3</span>Pay each other</h3>
+            <p>Each month, everyone pays the person whose turn it is, the way you already send money. It goes straight from you to them. MySol never touches it.</p>
+          </div>
+          <img src="/sol/assets/art/step-3.svg" width="800" height="612" alt="" loading="lazy">
+        </li>
+        <li>
+          <div>
+            <h3><span>4</span>Mark it paid</h3>
+            <p>The person who paid reports it, and the organizer confirms it. Nobody confirms their own payment, anyone in the circle can dispute one, and the history stays.</p>
+          <p class="fine quiet">Marking payments isn’t switched on yet. It opens in stages during the beta.</p>
+          </div>
+          <img src="/sol/assets/art/step-4.svg" width="800" height="621" alt="" loading="lazy">
+        </li>
+      </ol>
+    </div>
   </div>
 </section>
 
-<section class="band" id="how">
-  <h2>How Sol works</h2>
-  <p class="sub">Four steps, then the pool comes around to you.</p>
-  <div class="steps">
-    <div class="stepc"><div class="n">1</div><h3>Verify your identity</h3><p>A quick KYC check confirms every member is a real, verified person — so your circle is safe.</p></div>
-    <div class="stepc"><div class="n">2</div><h3>Link your bank</h3><p>Securely connect your bank account. ACH contributions are handled automatically each cycle.</p></div>
-    <div class="stepc"><div class="n">3</div><h3>Join a circle</h3><p>Browse open circles or start your own. When 20 members join, the circle activates.</p></div>
-    <div class="stepc"><div class="n">4</div><h3>Get your payout</h3><p>Each cycle, one member receives the full pool — funded only by contributions that have actually cleared the bank. Your turn is set by join order, and it always comes.</p></div>
+<section class="band band--arc citron price" id="price">
+  <div class="shell">
+    <div>
+      <h2>$14 a month. Nothing from the pot.</h2>
+      <p class="lead">One plan at one price. Signing up is free, and the $14 starts when you join your first circle.</p>
+      <table class="sum">
+        <caption>Ten people who pay $200 each</caption>
+        <tbody>
+          <tr><th scope="row">The pot</th><td>$2,000</td></tr>
+          <tr><th scope="row">What MySol takes from it</th><td>$0</td></tr>
+          <tr><th scope="row">What the person whose turn it is takes home</th><td>$2,000</td></tr>
+        </tbody>
+      </table>
+      <p class="fine">Nobody is charged during the beta. You'll see the price and agree to it before your first payment. <a href="/sol/fees">See what a whole circle costs</a>.</p>
+    </div>
+    <figure class="stage" data-stage="coin">
+      <img src="/sol/assets/art/coin.svg" width="700" height="669" alt="A black coin marked $14." loading="lazy">
+      <canvas aria-hidden="true"></canvas>
+      <button type="button" class="motion" aria-pressed="false" aria-label="Pause the animation"></button>
+    </figure>
   </div>
 </section>
 
-<section class="band">
-  <h2>Built on fintech-grade infrastructure</h2>
-  <p class="sub">Real money deserves real safeguards.</p>
-  <div class="cards4">
-    <div class="featc"><div class="ic">🔒</div><h3>Bank-level encryption</h3><p>Account numbers stored with Fernet (AES-128-GCM). Your bank credentials never touch our database in plaintext.</p></div>
-    <div class="featc"><div class="ic">🏦</div><h3>Powered by Dwolla</h3><p>Every ACH transfer is processed by Dwolla — a licensed US money transmitter serving Venmo, Gemini, and CarGurus.</p></div>
-    <div class="featc"><div class="ic">📒</div><h3>Double-entry ledger</h3><p>Every cent is tracked like a bank balance sheet — no dangling payments, provably balanced, fully auditable.</p></div>
-    <div class="featc"><div class="ic">🛡️</div><h3>KYC on every member</h3><p>Government ID + selfie verification via Persona. Everyone in your circle is a verified, real person.</p></div>
+<section class="band band--arc noir miss">
+  <div class="shell">
+    <div class="say">
+      <h2>What if someone doesn't pay?</h2>
+      <p class="lead">Then the pot is short that month. MySol doesn't collect, hold or cover the money, so it can't make up the difference.</p>
+      <p class="quiet">What it does is keep things in the open: everyone in the circle can see which payments were confirmed. Start with people you know, and agree on what happens after a missed payment before the first month.</p>
+    </div>
+    <form class="pot" id="miss">
+      <div class="row"><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg><svg viewBox="0 0 40 92" aria-hidden="true"><circle class="c" cx="20" cy="10" r="10"/><g class="p" transform="translate(0 32)"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></svg></div>
+      <output>Everyone pays, and the pot is $2,000.</output>
+      <fieldset class="pick">
+        <legend>How many people miss this month?</legend>
+        <label><input type="radio" name="miss" value="0" checked><span>0</span></label>
+        <label><input type="radio" name="miss" value="1"><span>1</span></label>
+        <label><input type="radio" name="miss" value="2"><span>2</span></label>
+        <label><input type="radio" name="miss" value="3"><span>3</span></label>
+      </fieldset>
+    </form>
   </div>
 </section>
 
-<section class="band">
-  <h2>Your money is protected at every step</h2>
-  <p class="sub">The pool only ever moves money it truly holds — here's how.</p>
-  <div class="cards4">
-    <div class="featc"><div class="ic">⏳</div><h3>Settlement-gated payouts</h3><p>A payout is funded only by contributions that have <strong>actually cleared the bank</strong> — never money that could still bounce. Sol never pays out funds it doesn't yet hold.</p></div>
-    <div class="featc"><div class="ic">🔁</div><h3>Automatic return protection</h3><p>If a contribution is reversed by the bank days later, Sol catches it, reverses it in the ledger, and flags it for review — a bounced payment can never silently short the pool.</p></div>
-    <div class="featc"><div class="ic">⚖️</div><h3>Reconciled every cycle</h3><p>Every transfer is checked against the bank on a schedule, so a dropped or delayed bank notification can never leave your money stuck in limbo.</p></div>
-    <div class="featc"><div class="ic">🔐</div><h3>Locked-down access</h3><p>Two-factor sign-in with backup codes, brute-force lockouts, and encrypted secrets keep your account — and your circle — yours alone.</p></div>
+<section class="band band--arc blanc">
+  <div class="shell">
+    <h2>You may already know it by another name.</h2>
+    <ul class="names"><li><b>Susu</b><span>West Africa and the Caribbean</span></li><li><b>Sol</b><span>Haiti</span></li><li><b>Tanda</b><span>Mexico and Latin America</span></li><li><b>Pardna</b><span>Jamaica</span></li><li><b>Chama</b><span>Kenya and East Africa</span></li><li><b>Stokvel</b><span>South Africa</span></li><li><b>Paluwagan</b><span>Philippines</span></li><li><b>Hui</b><span>China</span></li><li><b>Chit fund</b><span>India</span></li><li><b>Gam’eya</b><span>Egypt</span></li></ul>
+    <p><a href="/sol/glossary">See more names, and what the words mean</a></p>
+
+    <div class="ask" id="questions">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details><summary>Does MySol hold our money?</summary><p>No. Everyone pays the person whose turn it is, directly. MySol keeps the record of who paid.</p></details>
+        <details><summary>When do I start paying the $14?</summary><p>When you join your first circle. Signing up is free. Nobody is charged during the beta, and you’ll agree to the price before your first payment.</p></details>
+        <details><summary>Does MySol take part of the pot?</summary><p>No. There is no percentage and no fee on the pot. The person whose turn it is keeps all of it.</p></details>
+        <details><summary>Who decides whose turn comes first?</summary><p>Your circle does. Settle the order together before the first month. Some circles draw names, and others start with whoever needs it most.</p></details>
+        <details><summary>What do I need to join?</summary><p>An account, a government ID and a selfie for the check, and the invite code for your circle.</p></details>
+        <details><summary>Is MySol a bank?</summary><p>No. It isn’t a bank or a lender, and it pays no interest. Over a full circle you take home exactly what you put in, all at once instead of a little at a time.</p></details>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="band">
-  <h2>Common questions</h2>
-  <div class="faq">
-    <details><summary>How do I know my money is safe?</summary><p>Sol only funds a payout from contributions that have <strong>actually settled</strong> at the bank — the pool never pays out money it doesn't truly hold. If a contribution is returned days later, Sol automatically reverses it in the double-entry ledger and flags it for review, so a bounced payment can't silently leave your circle short. Every transfer is also reconciled against the bank on a schedule, ACH runs through Dwolla (a licensed money transmitter), and account access is protected by two-factor sign-in.</p></details>
-    <details><summary>What happens if someone in my circle stops paying?</summary><p>A member who fails to contribute after two automatic retries is marked delinquent and loses their payout position. The remaining members continue normally — Sol guarantees the pool advances as long as the majority pays. No one covers for a defaulter.</p></details>
-    <details><summary>When do I receive my payout?</summary><p>Payouts rotate based on join order. If you're position 5 in a 20-member circle, you receive the pool on cycle 5 — 5 months after the circle activates. You'll see your exact position + expected payout date before you commit to joining.</p></details>
-    <details><summary>Can I withdraw early?</summary><p>You can leave a circle while it's still forming (before it activates). Once a circle is active, you're committed until your payout cycle completes — this is how ROSCAs have worked for centuries and what makes them reliable for everyone involved.</p></details>
-    <details><summary>What's the 10% platform fee for?</summary><p>The fee covers ACH processing costs, KYC verification, fraud monitoring, and Sol's operating expenses. So in a $4,000 pool, you receive $3,600. The fee is fixed, transparent, and charged only when you receive your payout — never on contributions.</p></details>
-    <details><summary>Is this legal? Do you have a license?</summary><p>Sol is currently in limited beta. Money movement runs through Dwolla, a licensed US money transmitter registered with FinCEN. Before opening to the general public, Sol is completing money transmitter licensing in each state we serve.</p></details>
+<svg class="crowd" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><g id="person"><path d="M.7 60V51A19.3 23.5 0 0 1 39.3 51V60Z"/><circle cx="20" cy="13.5" r="11.5"/></g></defs><g fill="#0B0B0C"><use href="#person" transform="translate(84 180) rotate(-7.5) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(190 164) rotate(-6.3) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(296 154) rotate(-5.0) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(402 146) rotate(-3.8) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(508 142) rotate(-2.5) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(614 139) rotate(-1.3) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(720 138) rotate(0.0) scale(1.75) translate(-20 -60)" fill="#C6F432"/><use href="#person" transform="translate(826 139) rotate(1.3) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(932 142) rotate(2.5) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(1038 146) rotate(3.8) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(1144 154) rotate(5.0) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(1250 164) rotate(6.3) scale(1.75) translate(-20 -60)"/><use href="#person" transform="translate(1356 180) rotate(7.5) scale(1.75) translate(-20 -60)"/></g><path fill="#0B0B0C" d="M0 240V185A760 92 0 0 1 1440 185V240Z"/></svg>
+<section class="noir end">
+  <div class="shell">
+    <h2>Pull up a chair.</h2>
+    <p class="lead quiet">Sign up free. The $14 a month starts with your first circle.</p>
+    <button type="button" class="btn btn--lime btn--big" onclick="openModal('register')">Create a free account</button>
   </div>
 </section>
+</main>
 
-<div class="cta-banner">
-  <h2>Ready to join your first circle?</h2>
-  <p>Create an account in under 2 minutes. No credit check required.</p>
-  <button class="btn btn-primary" style="padding:.8rem 2.5rem;font-size:1rem" onclick="openModal('register')">Create free account</button>
-</div>
-
-<footer>
-  <span>© 2026 WheellsVerse · Sol</span>
-  <div class="foot-links">
-    <a href="/privacy.html">Privacy</a>
-    <a href="/terms.html">Terms</a>
-    <a href="https://wheellsverse.com">WheellsVerse</a>
+<footer class="foot">
+  <div class="shell">
+    <ul>
+      <li><a href="/sol/how-it-works">How it works</a></li>
+      <li><a href="/sol/fees">Price</a></li>
+      <li><a href="/sol/glossary">Names for a circle</a></li>
+      <li><a href="/privacy.html">Privacy</a></li>
+      <li><a href="/terms.html">Terms</a></li>
+    </ul>
+    <p>© 2026 MySol, a <a href="/">WheellsVerse</a> product</p>
   </div>
 </footer>
 
-</div><!-- /wrap -->
-
-<!-- Auth Modal (markup preserved verbatim; restyled via CSS only) -->
-<div class="modal-bg" id="authModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Sign in or create your Sol account">
-    <button class="close" onclick="closeModal()" aria-label="Close">✕</button>
-    <div class="tab-row">
-      <button class="tab active" id="tabLogin" onclick="switchTab('login')">Sign in</button>
-      <button class="tab" id="tabRegister" onclick="switchTab('register')">Register</button>
-    </div>
-
-    <!-- Login form -->
-    <form id="loginForm" onsubmit="handleLogin(event)">
-      <h2>Welcome back</h2>
-      <div class="field"><label>Email</label>
-        <input type="email" id="loginEmail" placeholder="you@example.com" required></div>
-      <div class="field"><label>Password</label>
-        <input type="password" id="loginPassword" placeholder="Your password" required></div>
-      <p class="err" id="loginErr" role="alert" aria-live="assertive"></p>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.7rem" id="loginBtn">Sign in</button>
-    </form>
-
-    <!-- Register form -->
-    <form id="registerForm" style="display:none" onsubmit="handleRegister(event)">
-      <h2>Create account</h2>
-      <div class="field"><label>Full name</label>
-        <input type="text" id="regName" placeholder="Jane Doe" required></div>
-      <div class="field"><label>Email</label>
-        <input type="email" id="regEmail" placeholder="you@example.com" required></div>
-      <div class="field"><label>Password</label>
-        <input type="password" id="regPassword" placeholder="Min 8 characters" minlength="8" required></div>
-      <p class="err" id="regErr" role="alert" aria-live="assertive"></p>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.7rem" id="regBtn">Create account</button>
-    </form>
-
-    <!-- 2FA / TOTP step — shown when /auth/login returns totp_required -->
-    <form id="totpForm" style="display:none" onsubmit="handleTotp(event)">
-      <h2>Two-factor code</h2>
-      <p style="color:var(--muted);font-size:.9rem;margin:-.25rem 0 1rem">Enter the 6-digit code from your authenticator app to finish signing in.</p>
-      <div class="field"><label>Authentication code</label>
-        <input type="text" id="totpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="123456" required></div>
-      <p class="err" id="totpErr" role="alert" aria-live="assertive"></p>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.7rem" id="totpBtn">Verify</button>
-      <button type="button" class="btn" style="width:100%;justify-content:center;padding:.55rem;margin-top:.5rem;background:transparent;color:var(--muted)" onclick="switchTab('login')">← Back to sign in</button>
-    </form>
+<dialog class="door" id="authModal" aria-label="Sign in or sign up">
+  <button type="button" class="shut" aria-label="Close" onclick="closeModal()"></button>
+  <div class="tabs">
+    <button type="button" class="tab active" id="tabLogin" aria-pressed="true" onclick="switchTab('login')">Sign in</button>
+    <button type="button" class="tab" id="tabRegister" aria-pressed="false" onclick="switchTab('register')">Sign up</button>
   </div>
-</div>
+
+  <form id="loginForm" onsubmit="handleLogin(event)">
+    <h2>Welcome back</h2>
+    <div><label for="loginEmail">Email</label>
+      <input type="email" id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+    <div><label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" required></div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button type="submit" class="btn btn--lime" id="loginBtn">Sign in</button>
+  </form>
+
+  <form id="registerForm" onsubmit="handleRegister(event)" hidden>
+    <h2>Sign up free</h2>
+    <div><label for="regName">Full name</label>
+      <input type="text" id="regName" autocomplete="name" required></div>
+    <div><label for="regEmail">Email</label>
+      <input type="email" id="regEmail" autocomplete="email" autocapitalize="none" spellcheck="false" required></div>
+    <div><label for="regPassword">Password</label>
+      <input type="password" id="regPassword" autocomplete="new-password" minlength="8" aria-describedby="regHint" required>
+      <p class="hint" id="regHint">At least 8 characters</p></div>
+    <p class="err" id="regErr" role="alert"></p>
+    <button type="submit" class="btn btn--lime" id="regBtn">Create account</button>
+  </form>
+
+  <!-- Shown when /auth/login answers totp_required -->
+  <form id="totpForm" onsubmit="handleTotp(event)" hidden>
+    <h2>Enter your code</h2>
+    <p>Type the 6-digit code from your authenticator app to finish signing in.</p>
+    <div><label for="totpCode">Code</label>
+      <input type="text" id="totpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required></div>
+    <p class="err" id="totpErr" role="alert"></p>
+    <button type="submit" class="btn btn--lime" id="totpBtn">Finish signing in</button>
+    <button type="button" class="btn" onclick="switchTab('login')">Back to sign in</button>
+  </form>
+</dialog>
 
 <script src="/sol/app/core/session.js"></script>
 <script>
 const API = 'https://sol-api-production.up.railway.app';
 
+// ── Sign in and sign up (a native dialog: it traps focus and closes on Esc) ──
+const door = document.getElementById('authModal');
 function openModal(tab) {
-  document.getElementById('authModal').classList.add('open');
   switchTab(tab);
+  if (!door.open) { if (door.showModal) door.showModal(); else door.setAttribute('open', ''); }
+  document.getElementById(tab === 'register' ? 'regName' : 'loginEmail').focus();
 }
 function closeModal() {
-  document.getElementById('authModal').classList.remove('open');
+  if (door.close) door.close(); else door.removeAttribute('open');
 }
 function switchTab(tab) {
-  // Leaving the 2FA step (e.g. "Back to sign in") restores the normal tabs.
-  const totp = document.getElementById('totpForm'); if (totp) totp.style.display = 'none';
-  const tabs = document.querySelector('.tab-row'); if (tabs) tabs.style.display = '';
-  document.getElementById('loginForm').style.display = tab === 'login' ? '' : 'none';
-  document.getElementById('registerForm').style.display = tab === 'register' ? '' : 'none';
-  document.getElementById('tabLogin').className = 'tab' + (tab === 'login' ? ' active' : '');
-  document.getElementById('tabRegister').className = 'tab' + (tab === 'register' ? ' active' : '');
+  // Leaving the two-step code (e.g. "Back to sign in") restores the normal tabs.
+  document.getElementById('totpForm').hidden = true;
+  document.querySelector('.tabs').hidden = false;
+  for (const [name, form, button] of [['login', 'loginForm', 'tabLogin'], ['register', 'registerForm', 'tabRegister']]) {
+    document.getElementById(form).hidden = tab !== name;
+    document.getElementById(button).classList.toggle('active', tab === name);
+    document.getElementById(button).setAttribute('aria-pressed', String(tab === name));
+  }
 }
-document.getElementById('authModal').addEventListener('click', function(e) {
-  if (e.target === this) closeModal();
-});
-// Esc closes the modal (keyboard accessibility) — additive only.
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape' && document.getElementById('authModal').classList.contains('open')) closeModal();
-});
+door.addEventListener('click', (e) => { if (e.target === door) closeModal(); });
+// Other pages link here with #sign-in or #sign-up.
+function openFromHash() {
+  const tab = { '#sign-in': 'login', '#sign-up': 'register' }[location.hash];
+  if (tab) { history.replaceState(null, '', location.pathname + location.search); openModal(tab); }
+}
+addEventListener('hashchange', openFromHash);
+openFromHash();
 
 // FastAPI returns 422 validation errors as detail=[{loc,msg,type}, ...]; if we
 // just do new Error(detail) it stringifies to "[object Object],[object Object]".
@@ -332,7 +307,7 @@ if (_inviteFromUrl) {
     openModal('register');
     const note = document.createElement('p');
     note.textContent = 'You\'ve been invited to a savings circle. Sign up or sign in to accept.';
-    note.style.cssText = 'background:rgba(244,169,60,.14);color:var(--sol-600);padding:.75rem;border-radius:.5rem;margin-bottom:1rem;font-size:.85rem';
+    note.className = 'invite-note';
     document.querySelector('#registerForm h2')?.after(note);
   });
 }
@@ -374,10 +349,10 @@ function finishAuth(data) {
 }
 
 function showTotpStep() {
-  document.getElementById('loginForm').style.display = 'none';
-  document.getElementById('registerForm').style.display = 'none';
-  const tabs = document.querySelector('.tab-row'); if (tabs) tabs.style.display = 'none';
-  document.getElementById('totpForm').style.display = '';
+  document.getElementById('loginForm').hidden = true;
+  document.getElementById('registerForm').hidden = true;
+  document.querySelector('.tabs').hidden = true;
+  document.getElementById('totpForm').hidden = false;
   const code = document.getElementById('totpCode');
   code.value = ''; code.focus();
 }
@@ -410,7 +385,7 @@ async function handleTotp(e) {
   const btn = document.getElementById('totpBtn');
   const err = document.getElementById('totpErr');
   err.style.display = 'none';
-  btn.textContent = 'Verifying…'; btn.disabled = true;
+  btn.textContent = 'Checking…'; btn.disabled = true;
   try {
     const data = await apiPost('/auth/login/totp', {
       challenge_token: _totpChallenge,
@@ -419,7 +394,7 @@ async function handleTotp(e) {
     finishAuth(data);
   } catch(ex) {
     err.textContent = ex.message; err.style.display = 'block';
-  } finally { btn.textContent = 'Verify'; btn.disabled = false; }
+  } finally { btn.textContent = 'Finish signing in'; btn.disabled = false; }
 }
 
 async function handleRegister(e) {
@@ -427,7 +402,7 @@ async function handleRegister(e) {
   const btn = document.getElementById('regBtn');
   const err = document.getElementById('regErr');
   err.style.display = 'none';
-  btn.textContent = 'Creating…'; btn.disabled = true;
+  btn.textContent = 'Creating account…'; btn.disabled = true;
   try {
     const data = await apiPost('/auth/signup', {
       email: document.getElementById('regEmail').value,
@@ -440,5 +415,6 @@ async function handleRegister(e) {
   } finally { btn.textContent = 'Create account'; btn.disabled = false; }
 }
 </script>
+<script type="module" src="/sol/assets/js/site.js"></script>
 </body>
 </html>
