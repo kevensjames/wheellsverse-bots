@@ -1,6 +1,6 @@
 // MySol — scenes.js
 // What the 3D stage shows. Every scene is plain arithmetic on time, so it can be
-// scrubbed, paused, or run in Node with a fake `out` (tests/sol-frontend/site-3d.test.mjs).
+// scrubbed, paused, or run in Node (tests/sol-frontend/site-3d.test.mjs).
 //
 // What the circle says, on purpose: coins go from each person STRAIGHT to the
 // person whose month it is. They never pass through the dial in the middle.
@@ -17,7 +17,7 @@ const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b
 
 export const PALETTES = {
   noir: { person: '#EDEDF0', table: '#2A2A2F', dial: '#0E0E10', tick: '#3C3C42', coin: '#FFFFFF', ink: '#B4B4BA', inkPaid: '#C6F432' },
-  blanc: { person: '#1A1A1D', table: '#E9E9EC', dial: '#111113', tick: '#46464C', coin: '#1A1A1D', ink: '#5C5C61', inkPaid: '#0B0B0C' },
+  blanc: { person: '#1A1A1D', table: '#E9E9EC', dial: '#111113', tick: '#46464C', coin: '#A6A6B0', ink: '#5C5C61', inkPaid: '#0B0B0C' },
 };
 export const TICK = 20;                     // ink cell of the tick mark (0-19 are the numbers 1-20)
 export const LABELS = [...Array.from({ length: 20 }, (_, i) => String(i + 1)), '✓'];

@@ -6,8 +6,7 @@ import * as S from './scenes.js';
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const money = (n) => '$' + n.toLocaleString('en-US');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const thrifty = !!(navigator.connection && navigator.connection.saveData);
-const can3d = !thrifty && typeof WebGL2RenderingContext === 'function';
+const can3d = !(navigator.connection && navigator.connection.saveData);   // data saver: the drawings are enough
 const root = document.documentElement, stages = [];
 let paused = false;
 
@@ -18,11 +17,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   let again = false;
   for (const s of stages) {
-    if (!s.gl || !s.seen || !(s.dirty || s.live())) continue;
+    if (!s.pen || !s.seen || !(s.dirty || s.live())) continue;
     s.dirty = false;
     if (s.live()) { s.t += dt; again = true; }
     if (s.tick(dt)) again = s.dirty = true;
-    s.gl.render(s.scene, s.t, s.view());
+    s.pen.render(s.scene, s.t, s.view());
     s.watch(now);
     if (s.box.dataset['3d'] !== 'on') s.box.dataset['3d'] = 'on';
   }
@@ -32,7 +31,7 @@ function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 document.addEventListener('visibilitychange', () => { last = performance.now(); wake(); });
 
 function stage(box, opts) {
-  const s = { box, t: 0, seen: false, dirty: true, gl: null, tick: () => false, ...opts };
+  const s = { box, t: 0, seen: false, dirty: true, pen: null, tick: () => false, ...opts };
   s.canvas = $('canvas', box);
   s.live = () => !paused && !calm.matches;
   s.poke = () => { s.dirty = true; wake(); };
@@ -44,13 +43,13 @@ function stage(box, opts) {
     slow = Math.max(0, slow + (gap > 42 ? 1 : -0.5));
     if (slow <= 45) return;
     slow = 0;
-    if (s.gl.scale > 0.5) { s.gl.scale *= 0.72; s.gl.resize(); } else setPaused(true);
+    if (s.pen.scale > 0.5) { s.pen.scale *= 0.72; s.pen.resize(); } else setPaused(true);
   };
   const start = async () => {
     try {
       const { Stage } = await import('./stage3d.js');
       if (document.fonts) await Promise.race([document.fonts.load('800 100px Gabarito', '$14 a month'), new Promise((r) => setTimeout(r, 1500))]);
-      s.gl = new Stage(s.canvas, { theme: s.theme, labels: s.labels, font: '800 100px Gabarito, system-ui, sans-serif' });
+      s.pen = new Stage(s.canvas, { theme: s.theme, labels: s.labels, font: '800 100px Gabarito, system-ui, sans-serif' });
       root.classList.toggle('moving', !calm.matches);
       s.poke();
     } catch (e) {
@@ -61,10 +60,7 @@ function stage(box, opts) {
   let begun = false;
   new IntersectionObserver(([e]) => { if (e.isIntersecting && !begun) { begun = true; start(); } }, { rootMargin: '60% 0px' }).observe(box);
   new IntersectionObserver(([e]) => { s.seen = e.isIntersecting; if (s.seen) { last = performance.now(); s.poke(); } }).observe(box);
-  new ResizeObserver(() => { if (s.gl) { s.gl.resize(); s.poke(); } }).observe(box);
-  // The browser may take the graphics memory back; the drawing covers until it returns.
-  s.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); s.gl = null; box.removeAttribute('data-3d'); });
-  s.canvas.addEventListener('webglcontextrestored', start);
+  new ResizeObserver(() => { if (s.pen) { s.pen.resize(); s.poke(); } }).observe(box);
   stages.push(s);
   return s;
 }
@@ -87,7 +83,7 @@ function setPaused(v) {
 }
 for (const b of $$('.motion')) b.addEventListener('click', () => setPaused(!paused));
 calm.addEventListener('change', () => {
-  root.classList.toggle('moving', !calm.matches && stages.some((s) => s.gl));
+  root.classList.toggle('moving', !calm.matches && stages.some((s) => s.pen));
   for (const s of stages) s.poke();
 });
 

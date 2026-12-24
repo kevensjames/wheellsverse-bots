@@ -12,7 +12,7 @@
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--bar) + 1.5rem)}
 body{margin:0;background:var(--noir);color:var(--blanc);font:400 1.0625rem/1.6 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
-h1{font-weight:800;font-size:clamp(3rem,1.7rem + 5.4vw,6rem);line-height:.94;letter-spacing:-.035em}
+h1{font-weight:800;font-size:clamp(3rem,2.1rem + 3.4vw,4.625rem);line-height:.95;letter-spacing:-.035em}
 h2{font-weight:750;font-size:clamp(2.1rem,1.5rem + 2.6vw,3.75rem);line-height:1;letter-spacing:-.028em}
 h3{font-weight:700;font-size:clamp(1.5rem,1.3rem + .8vw,2rem);line-height:1.1;letter-spacing:-.015em}
 p{margin:0;max-width:36rem;text-wrap:pretty}
@@ -63,7 +63,7 @@ button,input{font:inherit;color:inherit}
 .stage>img{object-fit:contain}
 .stage>canvas{opacity:0;transition:opacity .5s;touch-action:pan-y}
 .stage[data-3d=on]>canvas{opacity:1}
-.stage[data-3d=on]>img{opacity:0;transition:opacity .2s .5s}
+.stage[data-3d=on]>img{opacity:0;transition:opacity .4s .15s}
 .motion{position:absolute;right:0;bottom:0;z-index:2;width:2.75rem;height:2.75rem;display:none;place-items:center;border:0;border-radius:50%;background:transparent;cursor:pointer;color:inherit}
 .motion::before{content:"";width:.8rem;height:.8rem;border-inline:.26rem solid currentColor}
 .motion[aria-pressed=true]::before{width:0;height:0;border-inline:0;border-block:.5rem solid transparent;border-left:.8rem solid currentColor;margin-left:.2rem}
@@ -89,10 +89,10 @@ button,input{font:inherit;color:inherit}
 .dial input::-moz-range-thumb{width:1.9rem;height:1.9rem;border-radius:50%;border:0;background:radial-gradient(circle,var(--noir) 0 32%,var(--citron) 34%)}
 .dial input:focus-visible{outline-offset:0}
 @media (min-width:60rem){
-  .hero .shell{grid-template-columns:minmax(0,27rem) minmax(0,1fr);grid-template-rows:auto 1fr}
-  .hero .words{align-self:end;padding-bottom:.5rem}
-  .hero .stage{grid-column:2;grid-row:1/3;aspect-ratio:auto;min-height:min(74svh,41rem);margin:0 -2.5rem 0 -1rem}
-  .try{align-content:start}
+  .hero .shell{grid-template-columns:minmax(0,33.5rem) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:2rem}
+  .hero .stage{grid-column:2;grid-row:1/3;aspect-ratio:auto;min-height:min(calc(100svh - 7rem),42rem);margin:0 calc((min(100vw,86rem) - 73rem)/-2) 0 0}
+  .try{max-width:29rem;margin-top:.75rem}
+  .now{min-height:0}
 }
 
 /* how it works: the picture stays, the steps go by */
