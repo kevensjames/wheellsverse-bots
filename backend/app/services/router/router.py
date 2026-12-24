@@ -90,6 +90,18 @@ class Router:
                 return self.adapters[name]
         return None
 
+    def _stream_fallback(self, failed: Adapter, tried: set[str]) -> Adapter | None:
+        """Next adapter for a stream that failed before its first token: the other
+        cloud brain, then local. A failed LOCAL stream gets none, because local is
+        chosen on request or once the daily cap is reached, and neither may turn
+        into cloud spend."""
+        if failed.name == "ollama":
+            return None
+        alt = self._next_tool_brain(tried)
+        if alt is None and "ollama" not in tried:
+            alt = self.adapters.get("ollama")
+        return alt
+
     def _log_failure_safe(self, *, user_id, adapter: Adapter, error: str) -> None:
         """Record an adapter failure DURABLY, best-effort. On a terminal failure
         the request transaction is rolled back (get_db closes without commit), so
@@ -208,16 +220,29 @@ class Router:
 
         start = time.time()
         collected: list[str] = []
-        try:
-            for delta in adapter.stream(
-                msgs, max_tokens=max_tokens, temperature=temperature, system=system
-            ):
-                collected.append(delta)
-                yield delta
-        except Exception as e:
-            # durable: the request tx rolls back on this raise — isolate the write
-            self._log_failure_safe(user_id=user_id, adapter=adapter, error=str(e))
-            raise
+        tried = {adapter.name}
+        while True:
+            try:
+                for delta in adapter.stream(
+                    msgs, max_tokens=max_tokens, temperature=temperature, system=system
+                ):
+                    collected.append(delta)
+                    yield delta
+                break
+            except Exception as e:
+                # durable: the request tx rolls back on this raise — isolate the write
+                self._log_failure_safe(user_id=user_id, adapter=adapter, error=str(e))
+                # Same failover as chat(), but only while nothing has reached the
+                # reader: a second brain can't continue another one's half answer.
+                alt = None if collected else self._stream_fallback(adapter, tried)
+                if alt is None:
+                    raise
+                logger.warning(
+                    "stream: %s failed (%s) — failing over to %s",
+                    adapter.name, e, alt.name,
+                )
+                tried.add(alt.name)
+                adapter = alt
 
         total_text = "".join(collected)
         out_tokens = max(1, len(total_text) // 4)

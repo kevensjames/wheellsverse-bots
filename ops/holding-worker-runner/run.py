@@ -7,7 +7,8 @@ jobs a human already approved (the executor enqueues only from approved proposal
 
 Persistence: run under launchd (KeepAlive) — see com.wheellsverse.kai-holding-worker.plist + install.sh.
 Reliability: stable worker_id, lease heartbeat, bounded exponential backoff + jitter on API failure,
-graceful stop on SIGTERM/SIGINT, and typed allowlisted tasks (the workers refuse writes / unknown actions).
+graceful stop on SIGTERM/SIGINT, a loud report plus slow retries when kai-prod refuses the signing
+secret (it was rotated on Railway but not in this Keychain: `install.sh update-secret`), and typed allowlisted tasks (the workers refuse writes / unknown actions).
 
 Secret handling: SESSION_SIGNING_SECRET is read from the macOS Keychain (never plaintext on disk); it is
 used only to mint an owner cookie and is never logged. Set once via install.sh. `railway run` (which
@@ -33,9 +34,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)                                   # core.operator_session
 BASE = os.environ.get("BASE_URL", "").rstrip("/")
 POLL = int(os.environ.get("POLL_SECONDS", "20"))
+AUTH_BACKOFF_MAX = 900                                     # slowest retry while the secret is refused
 LEASE = int(os.environ.get("LEASE_SECONDS", "300"))
 ONESHOT = bool(os.environ.get("WORKER_RUNNER_ONESHOT"))
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HOST_ID = socket.gethostname().split(".")[0]
 WORKER_ID = os.environ.get("WORKER_ID") or f"holding-worker-{HOST_ID}-01"
 _STOP = threading.Event()
@@ -130,6 +132,18 @@ def process_one(gh, br, co=None) -> bool:
     return True
 
 
+def _auth_refused(attempt: int) -> int:
+    """kai-prod refused our cookie: say so with the fix, re-read the secret (so an updated Keychain is
+    picked up without a restart) and return how long to wait before asking again."""
+    global SECRET
+    delay = min(AUTH_BACKOFF_MAX, POLL * 2 ** min(attempt, 10))
+    print(f"[{WORKER_ID}] REFUSED by {BASE}: the signing secret here does not match kai-prod's. No jobs "
+          f"will run until it does. Fix: ops/holding-worker-runner/install.sh update-secret. "
+          f"Next try in {delay}s.", flush=True)
+    SECRET = _secret() or SECRET
+    return delay
+
+
 def main() -> int:
     if not BASE or not SECRET:
         print("FATAL: set BASE_URL and provide SESSION_SIGNING_SECRET (Keychain or `railway run`).")
@@ -144,10 +158,20 @@ def main() -> int:
         co = None
         print(f"[{WORKER_ID}] coding worker unavailable ({str(e)[:80]}) — coding jobs will be denied", flush=True)
     print(f"[{WORKER_ID}] runner up · v{VERSION} · host={HOST_ID} · base={BASE} · oneshot={ONESHOT} · coding={'on' if co else 'off'}", flush=True)
-    processed = 0
+    processed = refused = 0
     while not _STOP.is_set():
-        _post("/admin/holding/workers/heartbeat",                 # liveness (even when idle) for the UI
-              {"worker_id": WORKER_ID, "host_id": HOST_ID, "version": VERSION, "runtime": "colima/docker"}, retries=1)
+        hb = _post("/admin/holding/workers/heartbeat",            # liveness (even when idle) for the UI
+                   {"worker_id": WORKER_ID, "host_id": HOST_ID, "version": VERSION, "runtime": "colima/docker"}, retries=1)
+        if hb.get("_http_error") in (401, 403):
+            delay = _auth_refused(refused)
+            refused += 1
+            if ONESHOT:
+                break
+            _STOP.wait(delay)
+            continue                                # a refused worker can't claim either
+        if refused and hb.get("ok") is not None:
+            print(f"[{WORKER_ID}] signing secret accepted again after {refused} refusal(s)", flush=True)
+            refused = 0
         did = process_one(gh, br, co)
         if did:
             processed += 1
