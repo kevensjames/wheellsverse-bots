@@ -459,8 +459,8 @@ async function init() {
     // Returning from Stripe Checkout (?premium=success|cancel) — open the Premium
     // page so loadPremium() can show the return note and poll for activation.
     if (new URLSearchParams(location.search).get('premium')) nav('premium');
-    // Return from participation checkout (?participation=success) — flag-gated; loadCatalog polls backend truth.
-    if (featureOn('catalog') && new URLSearchParams(location.search).get('participation')) nav('catalog');
+    // Return from paying the $14 membership (?participation=success|cancel). Both pages poll backend truth.
+    if (new URLSearchParams(location.search).get('participation')) nav(featureOn('catalog') ? 'catalog' : 'premium');
   } catch (e) {
     // A sign-out in progress (core/router.js logout()) revokes the session and
     // redirects by itself; navigating here first would cancel its revoke.
