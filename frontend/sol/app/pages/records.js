@@ -12,7 +12,7 @@
 //   F3  any member disputes the current amount, the organizer corrects it, a
 //       confirmer confirms the correction; the history keeps every step with its
 //       actor and time.
-// Backend: GET/POST /groups/{id}/records... (wheellsverse-sol app/api/records.py).
+// Backend: GET/POST /groups/{id}/records... (the Sol API).
 // The server is the authority: buttons shown here are UX only.
 //
 // Strings: English only. Kreyol and French versions need review by a fluent

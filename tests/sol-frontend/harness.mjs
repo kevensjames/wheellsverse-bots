@@ -200,7 +200,7 @@ ${records ? recordsBlock() : ''}`;
 
 // ── Records mode (in-page code; injected with Function.prototype.toString) ────
 // Self-contained: these functions run in the page and use only their argument
-// and browser globals. They mirror wheellsverse-sol app/services/records.py.
+// and browser globals. They mirror the Sol API's rules for records.
 function fixtureRecords(cfg) {
   const KEY = 'sol_fixture_records', MAX = 9007199254740991, EVIDENCE = 'SELF_REPORTED_NOT_PAYMENT';
   const NOTICE = 'Members pay each other outside MYSOL. MYSOL keeps these records only. It never collects, holds or sends money.';
