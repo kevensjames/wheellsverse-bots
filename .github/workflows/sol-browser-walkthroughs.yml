@@ -39,14 +39,26 @@ jobs:
         run: |
           git rev-parse HEAD
           ln -s "$RUNNER_TEMP/pw/node_modules" tests/sol-frontend/node_modules
-          # The two "no raw id" checks search body.innerHTML, which also holds the
-          # injected mock data. Search the page without its <script> tags, and print
-          # any match with its surroundings.
-          sed -i 's/!document\.body\.innerHTML\.includes(/!window.__drawnHas(/g' tests/sol-frontend/journeys.mjs
-          sed -i "0,/window\.nav('bank')/s//window.__drawnHas = (t) => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(x => x.remove()); const h = c.innerHTML.replace(/\&quot;|\&#39;|\x27/g, String.fromCharCode(34)), i = h.indexOf(t); if (i >= 0) (out.__ctx = out.__ctx || []).push(h.slice(Math.max(0, i - 160), i + 90)); return i >= 0; }; window.nav('bank')/" tests/sol-frontend/journeys.mjs
-          sed -i 's/^  Object\.entries(A)/  console.log("drawn matches", JSON.stringify(A.__ctx || [])); delete A.__ctx;\n&/' tests/sol-frontend/journeys.mjs
+          cat > "$RUNNER_TEMP/patch.cjs" <<'JS'
+          // The two "no raw id" checks search body.innerHTML, which also holds the injected
+          // mock data. Search the page without its <script> tags and print any match.
+          const fs = require('fs'), f = 'tests/sol-frontend/journeys.mjs';
+          let s = fs.readFileSync(f, 'utf8');
+          const swap = (a, b) => { if (s.split(a).length !== 2) throw new Error('expected once: ' + a); s = s.replace(a, () => b); };
+          const helper = `window.__drawnHas = (t) => {
+                const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(x => x.remove());
+                const h = c.innerHTML.split('&quot;').join('"').split("'").join('"'), i = h.indexOf(t);
+                if (i >= 0) (out.__ctx = out.__ctx || []).push(h.slice(Math.max(0, i - 160), i + 90));
+                return i >= 0; };
+              window.nav('bank')`;
+          swap("window.nav('bank')", helper);
+          swap('!document.body.innerHTML.includes(IDS.BANK)', '!window.__drawnHas(IDS.BANK)');
+          swap(`!document.body.innerHTML.includes('"u2"')`, `!window.__drawnHas('"u2"')`);
+          swap('Object.entries(A)', "console.log('  drawn matches:', JSON.stringify(A.__ctx || [])); delete A.__ctx;\n  Object.entries(A)");
+          fs.writeFileSync(f, s);
+          JS
+          node "$RUNNER_TEMP/patch.cjs"
           node --check tests/sol-frontend/journeys.mjs
-          git diff --stat; grep -c __drawnHas tests/sol-frontend/journeys.mjs || true
           RECORDS_SHOTS_DIR="$RUNNER_TEMP/shots" node "tests/sol-frontend/$SCRIPT"
       - if: always() && matrix.script == 'records-journey.mjs'
         uses: actions/upload-artifact@v4
