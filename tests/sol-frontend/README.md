@@ -17,10 +17,13 @@ node tests/sol-frontend/login.test.mjs        # landing sign-in: a replaced sess
 node tests/sol-frontend/idempotency-key.test.mjs # pay, join and bank writes carry the API's Idempotency-Key
 node tests/sol-frontend/membership.test.mjs   # the app shows one price, $14, and can't start a checkout at another
 node tests/sol-frontend/site-3d.test.mjs      # public pages: the 3D scenes add up, no old prices, no dead links
+node tests/sol-frontend/records-page.test.mjs # record-only records page (F1-F3) behind SOL_FEATURES.record_only
+node tests/sol-frontend/harness-records.test.mjs # records fixture: record routes (unknown -> 404), personas, persona switch
 
 # Browser journeys — needs Playwright (a dev-only tool; the app stays buildless):
 npm i -D playwright && npx playwright install chromium
 node tests/sol-frontend/journeys.mjs
+node tests/sol-frontend/records-journey.mjs   # F1-F3 across three personas, loopback only
 ```
 
 ## What each covers
@@ -36,8 +39,11 @@ node tests/sol-frontend/journeys.mjs
 | `idempotency-key.test.mjs` | none | Loads the real `core/router.js` and `core/api.js` (and the helper block of `admin.html`) in `vm` sandboxes with a recording fetch. Every write the Sol API protects (pay, bank, create and join a circle; five admin money writes) carries an `Idempotency-Key`; GETs and other writes carry none; each action gets its own key; a caller's own key is kept; the re-send after a token refresh reuses the same key. With `SOL_API_REPO` set it also reads the API's `_PROTECTED` list and checks every route is covered. Does not call the real API. |
 | `membership.test.mjs` | none | Loads the real core and page scripts in a `vm` sandbox with a mock API. A member without a plan sees $14 and no checkout, whatever price the API returns; someone who still holds the old Premium plan can see and cancel it; an unknown status never claims there is no plan; the flag-hidden catalog starts a checkout only when the API quotes exactly 1400 cents; a circle's fee shows only when the circle stores one. |
 | `site-3d.test.mjs` | none | Runs the public pages' 3D scenes (`assets/js/scenes.js`) through the real painter with a recording sink: every frame of every scene is finite, each person gets exactly one turn, every coin lands with the person whose turn it is, and moving between two steps never jumps. Also reads the four public pages: no old prices or percentage fee, one h1 each, and every local file, link and `#id` they point at exists. Does not judge how anything looks. |
+| `records-page.test.mjs` | none | Loads the real `pages/records.js` in a `vm` sandbox with the real `esc()`/`fmt$()` from `core/api.js`, and checks the wiring as text: the Records entries and route are hidden unless `SOL_FEATURES.record_only` (off by default), and `api()` keeps the server's error detail. Covers whole-cent amount parsing (never a float), which actions each role sees per state (Confirm stays visible on a confirmer's own record so the server's refusal is shown), history lines with actor, amount and time, refusal texts, escaping of names, request keys, and that the page has no money-movement wording. |
 | `journeys.mjs` | Playwright | Starts a static server, generates the mock harness, drives real Chromium through primary member journeys A–J (dashboard, KYC, bank, discover, timeline, premium, goals, notifications, community, trust) plus dialogs (`SolDialog`), guards (`SolGuard`), **P3 request cancellation** (GETs carry the route abort signal, mutations do not, in-flight GETs abort on nav), and **P4 circle-detail** (money math, no legacy badge, design-system classes, no PII). |
-| `harness.mjs` | none | Generates `frontend/sol/boot-test.html` = the current `app.html` + an injected query- and `AbortSignal`-aware **mock backend** with realistic response shapes. Imported by `journeys.mjs`; also runnable directly. |
+| `harness-records.test.mjs` | none | Runs the generated fixture scripts in a `vm`: unknown record routes answer 404 in both harness modes; the records harness mirrors the backend rules for F1-F3 (validation, replay, confirm by organizer or co-organizer only, never your own report or correction, dispute, correct, version conflicts); `/auth/me` follows the persona; records survive the persona reload; the switch is phone-sized and labelled test-only; every server here binds 127.0.0.1; the generated records harness is git-ignored. |
+| `records-journey.mjs` | Playwright | Real Chromium through F1-F3 with the organizer, member and co-organizer personas (persona bar clicks), including the refusal shown for confirming your own report and your own correction, and the four-step history with actor and time; then a phone-sized screen check (Chromium, iPhone 13 viewport: not native iOS, TestFlight or App Store evidence). Static server on 127.0.0.1 (free port); every off-host request is blocked and listed: only the stylesheet's web fonts are expected, and an API request fails the run. `RECORDS_SHOTS_DIR=dir` saves screenshots. Known and reported, not counted: the dashboard's decorative canvas (`pages/dashboard.js` SolOrb) can keep animating after a fast navigation away and throw a non-finite `createRadialGradient` error. |
+| `harness.mjs` | none | Generates `frontend/sol/boot-test.html` (and, in records mode, `boot-test-records.html` with the record-only fixture, three personas and a fixture-only persona switch) = the current `app.html` + an injected query- and `AbortSignal`-aware **mock backend** with realistic response shapes. Imported by `journeys.mjs`; also runnable directly. |
 
 ## Why a mock, not the real backend
 
@@ -49,6 +55,6 @@ future addition when that repo is available locally.
 
 ## The generated harness is not committed
 
-`boot-test.html` is git-ignored: it embeds the internal API route map, which is
+`boot-test.html` and `boot-test-records.html` are git-ignored: it embeds the internal API route map, which is
 harmless locally but would be recon material if served in production. Only the
 generator (`harness.mjs`) is committed. Never serve `boot-test.html` from prod.

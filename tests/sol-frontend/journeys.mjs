@@ -13,6 +13,7 @@
 // enriched mock. A real-backend authenticated E2E remains a future addition.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize } from 'node:path';
 import { generateHarness, HARNESS_URL_PATH, IDS } from './harness.mjs';
@@ -28,7 +29,10 @@ const T = (name, cond) => { if (cond) console.log('  ✓', name); else { failure
 async function main() {
   let chromium;
   try { ({ chromium } = await import('playwright')); }
-  catch { console.error('playwright not installed — run: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
+  catch {
+    try { ({ chromium } = createRequire(import.meta.url)('playwright')); }   // NODE_PATH-installed copies
+    catch { console.error('playwright not installed — run: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
+  }
 
   generateHarness();
 
@@ -42,13 +46,13 @@ async function main() {
       res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' }).end(body);
     } catch { res.writeHead(404).end(); }
   });
-  await new Promise(r => server.listen(PORT, r));
+  await new Promise(r => server.listen(PORT, '127.0.0.1', r));   // loopback only
 
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const consoleErrors = [];
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-  await page.goto(`http://localhost:${PORT}${HARNESS_URL_PATH}`);
+  await page.goto(`http://127.0.0.1:${PORT}${HARNESS_URL_PATH}`);
 
   // Journeys A–J: each route renders real-shape data; privacy + money format hold.
   const A = await page.evaluate(async (IDS) => {
