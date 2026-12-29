@@ -1,0 +1,49 @@
+# Temporary: runs the two SOL browser walk-throughs for PR #116 on GitHub's
+# runners. Mock backend and made-up data only, no secrets. Never merge this branch.
+name: SOL browser walk-throughs (test branch only)
+on:
+  push:
+    branches: [test/pr116-browser-walkthroughs]
+permissions:
+  contents: read
+jobs:
+  walkthrough:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "records page (116)", ref: dfcb30eaa342d47ac7024de131874fae52bd1b61, script: records-journey.mjs}
+          - {name: "main journeys (116)", ref: dfcb30eaa342d47ac7024de131874fae52bd1b61, script: journeys.mjs}
+          - {name: "main journeys (main, for comparison)", ref: 4a2e861dd992a010ce1eff3773e2f46fd4604757, script: journeys.mjs}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test browser outside the checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm i playwright
+          npx playwright install --with-deps chromium
+          npx playwright --version
+      - name: Run the walk-through
+        env:
+          SCRIPT: ${{ matrix.script }}
+        run: |
+          git rev-parse HEAD
+          ln -s "$RUNNER_TEMP/pw/node_modules" tests/sol-frontend/node_modules
+          RECORDS_SHOTS_DIR="$RUNNER_TEMP/shots" node "tests/sol-frontend/$SCRIPT"
+      - if: always() && matrix.script == 'records-journey.mjs'
+        uses: actions/upload-artifact@v4
+        with:
+          name: records-screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
+          if-no-files-found: ignore
