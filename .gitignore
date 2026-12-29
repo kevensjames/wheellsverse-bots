@@ -244,3 +244,4 @@ data/launches/portfolio/leadgen/
 # never commit it. Regenerate on demand; the generator is the committed artifact.
 frontend/sol/boot-test.html
 frontend/sol/boot-test-records.html
+frontend/sol/boot-test-schedule.html

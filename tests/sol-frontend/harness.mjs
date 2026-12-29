@@ -11,6 +11,7 @@
 // committed. Import generateHarness() from journeys.mjs, or run directly:
 //   node tests/sol-frontend/harness.mjs            (boot-test.html)
 //   node tests/sol-frontend/harness.mjs --records  (boot-test-records.html)
+//   node tests/sol-frontend/harness.mjs --schedules  (boot-test-schedule.html)
 //
 // Records mode (generateHarness({ records: true }), file boot-test-records.html,
 // also git-ignored): record-only circles, owner decisions 2026-11-30. It switches
@@ -19,6 +20,11 @@
 // reload keeps them), and shows a fixture-only persona switch (organizer, member,
 // co-organizer) that works at phone size. In both modes any record route the
 // mock does not serve answers 404, like the API.
+//
+// Schedules mode (generateHarness({ schedules: true }), file boot-test-schedule.html,
+// also git-ignored): records mode plus SOL_FEATURES.record_schedules and the
+// backend's /groups/{id}/schedule rules (owner decisions 2026-12-28: the member
+// whose turn it was may confirm, everyone agrees, members may leave).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -29,6 +35,8 @@ export const HARNESS_PATH = join(SOL, 'boot-test.html');
 export const HARNESS_URL_PATH = '/sol/boot-test.html';
 export const RECORDS_HARNESS_PATH = join(SOL, 'boot-test-records.html');
 export const RECORDS_HARNESS_URL_PATH = '/sol/boot-test-records.html';
+export const SCHEDULE_HARNESS_PATH = join(SOL, 'boot-test-schedule.html');
+export const SCHEDULE_HARNESS_URL_PATH = '/sol/boot-test-schedule.html';
 
 // Records mode: one synthetic record-only circle and three synthetic personas
 // (separate accounts). Names and ids are made up; .invalid addresses never route.
@@ -120,7 +128,7 @@ function seed() {
   };
 }
 
-function mockBlock(records) {
+function mockBlock(records, schedules) {
   // Injected verbatim into the page <head>; runs before the module scripts.
   return `
 <script data-fixture="mock">
@@ -142,6 +150,10 @@ function _mockResolve(rawUrl, opts) {
   if (/^\\/groups\\/[^/]+\\/records(\\/|$)/.test(path)) {
     if (window.__fxRecords) return window.__fxRecords(method, path, opts && opts.body);
     return { __mock: true, status: 404, body: { detail: { error: 'record_unavailable', message: 'Record unavailable.' } } };
+  }
+  if (/^\\/groups\\/[^/]+\\/schedule(\\/|$)/.test(path)) {
+    if (window.__fxSchedule) return window.__fxSchedule(method, path, opts && opts.body);
+    return { __mock: true, status: 404, body: { detail: 'Not Found' } };
   }
   if (window.__fxUser && path === '/auth/me') return window.__fxUser();
   if (window.__fxGroups && path === '/groups' && method === 'GET') return window.__fxGroups(/status=FORMING/.test(query) ? SEED.groupsForming : SEED.groupsActive);
@@ -195,7 +207,7 @@ window.fetch = async (u, o) => {
   return { ok: status >= 200 && status < 300, status, statusText: '', json: async () => body, text: async () => JSON.stringify(body) };
 };
 </script>
-${records ? recordsBlock() : ''}`;
+${records ? recordsBlock(schedules) : ''}`;
 }
 
 // ── Records mode (in-page code; injected with Function.prototype.toString) ────
@@ -225,12 +237,19 @@ function fixtureRecords(cfg) {
   const okKey = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(k);
   const okAmount = (a) => typeof a === 'number' && Number.isInteger(a) && a > 0 && a <= MAX;
 
+  // The current amount of one record and its state.
+  function stateOf(s, root) {
+    const h = history(s, root), latest = values(h).slice(-1)[0];
+    const state = reviews(h, latest.id, 'DISPUTE').length ? 'DISPUTED' : reviews(h, latest.id, 'CONFIRMATION').length ? 'CONFIRMED' : 'SELF_REPORTED';
+    return { root_id: root, payer: latest.subject_id, amount_cents: latest.amount_cents, state };
+  }
+  window.__fxShared = { load: () => load() || fresh(), save, actor, reply, fail, invalid, unavailable, role, firstName, newId, okKey, stateOf, MEMBERS, G, ORG };
+
   function book(s, who) {
     const roots = [];
     for (const e of s.events) if (!roots.includes(e.root_id)) roots.push(e.root_id);
     const entries = roots.map(root => {
-      const h = history(s, root), latest = values(h).slice(-1)[0];
-      const state = reviews(h, latest.id, 'DISPUTE').length ? 'DISPUTED' : reviews(h, latest.id, 'CONFIRMATION').length ? 'CONFIRMED' : 'SELF_REPORTED';
+      const h = history(s, root), latest = values(h).slice(-1)[0], { state } = stateOf(s, root);
       return { root_id: root, subject_id: latest.subject_id, state, revision_id: latest.id, revision: latest.revision, amount_cents: latest.amount_cents, events: h };
     }).reverse();
     return {
@@ -284,16 +303,21 @@ function fixtureRecords(cfg) {
       const subject = body.subject_id || who;
       if (!isOrg && subject !== who) return fail(403, 'own_record_only', 'You can only record your own payment.');
       if (!MEMBERS.includes(subject)) return unavailable();
-      const fp = JSON.stringify(['REPORT', subject, body.amount_cents]);
+      const turn = body.turn_id;
+      const fp = JSON.stringify(['REPORT', subject, body.amount_cents].concat(turn ? [turn] : []));
       const old = s.keys[who + '|' + body.request_key];
       if (old) return old.fp === fp ? reply(201, s.events.find(e => e.id === old.id)) : fail(409, 'request_key_reused', 'This request key was already used for a different request.');
+      const refused = window.__fxCheckTurn ? window.__fxCheckTurn(s, subject, turn) : (turn ? fail(403, 'schedule_unavailable', 'Schedules are not available.') : null);
+      if (refused) return refused;
       const id = newId();
+      if (turn) (s.links = s.links || {})[id] = turn;
       return append(s, who, body.request_key, fp, { id, kind: 'REPORT', subject_id: subject, actor_id: who, amount_cents: body.amount_cents, root_id: id, previous_id: null, target_id: null, revision: 1, recorded_at: now(s), evidence: EVIDENCE });
     }
     const act = rest.match(/^\/([^/]+)\/(confirm|dispute|corrections)$/);
     if (method === 'POST' && act) {
       const root = act[1], kind = act[2];
-      if (kind === 'confirm' && who !== ORG && who !== s.co) return fail(403, 'confirmer_required', 'Only the organizer or the co-organizer can confirm a record.');
+      const receiver = window.__fxReceiver ? window.__fxReceiver(s, root) : null;
+      if (kind === 'confirm' && who !== ORG && who !== s.co && who !== receiver) return fail(403, 'confirmer_required', 'Only the organizer or the co-organizer can confirm a record.');
       if (kind === 'corrections' && !isOrg) return fail(403, 'organizer_required', 'Only the organizer can correct a record.');
       if (kind === 'corrections' && !okAmount(body.amount_cents)) return invalid('amount_cents must be a whole number of cents above 0');
       if (!okKey(body.request_key)) return invalid('request_key must be 1-64 of A-Z a-z 0-9 _ -');
@@ -321,6 +345,147 @@ function fixtureRecords(cfg) {
       return append(s, who, body.request_key, fp, { id: newId(), kind: kind === 'confirm' ? 'CONFIRMATION' : 'DISPUTE', subject_id: latest.subject_id, actor_id: who, amount_cents: latest.amount_cents, root_id: root, previous_id: null, target_id: latest.id, revision: latest.revision, recorded_at: now(s), evidence: EVIDENCE });
     }
     return unavailable();
+  };
+}
+
+// Turns and due dates: mirrors the Sol API's app/services/record_schedule.py and
+// app/utils/turn_rules.py on the same in-memory state. s.gone lists members who
+// left (the app has no leave button; tests set it).
+function fixtureSchedule() {
+  const X = window.__fxShared, DAY = 864e5;
+  const NOTICE = 'This is a plan the members agree to. Members pay each other outside MYSOL. MYSOL never collects, holds or sends money, and it cannot make anyone pay.';
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const today = () => iso(Date.now() - DAY / 2);   // a date is over only when it ended everywhere
+  const versions = (s) => s.versions || (s.versions = []);
+  const members = (s) => X.MEMBERS.filter(m => !(s.gone || []).includes(m));
+  const current = (s) => { const a = versions(s).filter(v => v.in_effect_at).slice(-1)[0]; return a && a.kind === 'SCHEDULE' ? a : null; };
+  const sinceStop = (s) => versions(s).filter(v => v.in_effect_at).reduce((out, v) => (v.kind === 'STOP' ? [] : out.concat(v)), []);
+  const paid = (s, turn) => Object.keys(s.links || {}).filter(root => s.links[root] === turn).map(root => X.stateOf(s, root));
+  const fail = X.fail;
+
+  function dueDates(start, frequency, n) {
+    const [y, m, d] = start.split('-').map(Number), out = [];
+    for (let i = 0; i < n; i++) {
+      if (frequency !== 'MONTHLY') { out.push(iso(Date.UTC(y, m - 1, d) + i * (frequency === 'WEEKLY' ? 7 : 14) * DAY)); continue; }
+      const last = new Date(Date.UTC(y, m + i, 0)).getUTCDate();
+      out.push(iso(Date.UTC(y, m - 1 + i, Math.min(d, last))));
+    }
+    return out;
+  }
+  function counted(s) {
+    const active = versions(s).filter(v => v.in_effect_at);
+    return active.flatMap((v, i) => v.turns
+      .filter(t => !active[i + 1] || t.due_date <= active[i + 1].in_effect_at.slice(0, 10) || paid(s, t.id).length)
+      .map(t => ({ v, t })));
+  }
+  function payerState(amount, due, own) {
+    const total = (...st) => own.filter(e => st.includes(e.state)).reduce((n, e) => n + e.amount_cents, 0);
+    if (total('CONFIRMED') >= amount) return 'CONFIRMED';
+    if (own.some(e => e.state === 'DISPUTED')) return 'DISPUTED';
+    if (total('CONFIRMED', 'SELF_REPORTED') >= amount) return 'REPORTED';
+    return today() > due ? 'PAST_DUE' : 'DUE';
+  }
+  function agree(s, v, who) {
+    if (!v.agreed.includes(who)) v.agreed.push(who);
+    if (!v.in_effect_at && v.agreed.length >= v.members.length) v.in_effect_at = new Date().toISOString();
+    X.save(s);
+  }
+  function versionOut(v) {
+    return { id: v.id, version: v.version, kind: v.kind, amount_cents: v.amount_cents, frequency: v.frequency, start_date: v.start_date,
+      proposed_by: v.proposed_by, proposed_at: v.proposed_at, agreement_rule: 'EVERYONE', agreements_needed: v.members.length,
+      agreed: v.agreed.slice().sort(), waiting_for: v.members.filter(m => !v.agreed.includes(m)).sort(), in_effect_at: v.in_effect_at, turns: v.turns };
+  }
+  function view(s, who) {
+    const now = current(s), newest = versions(s).slice(-1)[0], all = counted(s), rotation = sinceStop(s);
+    const turns = all.map(({ v, t }) => {
+      const entries = paid(s, t.id);
+      return { ...t, version: v.version, current: v === now, amount_cents: v.amount_cents,
+        payers: v.members.filter(m => m !== t.receiver_id).sort().map(uid => {
+          const own = entries.filter(e => e.payer === uid);
+          return { user_id: uid, state: payerState(v.amount_cents, t.due_date, own), payments: own.map(({ root_id, state, amount_cents }) => ({ root_id, state, amount_cents })) };
+        }) };
+    });
+    const RANK = ['AFTER_CONFIRMED', 'AFTER_REPORTED', 'BEFORE_PAYMENTS'];
+    const left = [...new Set(rotation.flatMap(v => v.members))].filter(m => !members(s).includes(m)).sort().map(uid => {
+      const own = all.filter(({ v, t }) => rotation.includes(v) && t.receiver_id === uid).map(({ t }) => {
+        const st = paid(s, t.id).map(e => e.state);
+        return { n: t.turn_number, when: st.includes('CONFIRMED') ? RANK[0] : st.includes('SELF_REPORTED') ? RANK[1] : RANK[2] };
+      }).sort((a, b) => RANK.indexOf(a.when) - RANK.indexOf(b.when))[0];
+      return { user_id: uid, turn_number: own ? own.n : null, when: own ? own.when : 'NO_TURN' };
+    });
+    const next = now && now.turns.find(t => t.due_date >= today());
+    const role = (uid) => (members(s).includes(uid) || uid === X.ORG ? X.role(s, uid) : 'FORMER_MEMBER');
+    return {
+      group_id: X.G, group_name: 'Synthetic records circle', notice: NOTICE, viewer: { user_id: who, role: role(who) },
+      people: X.MEMBERS.filter(m => members(s).includes(m) || versions(s).some(v => v.members.includes(m))).map(uid => ({ user_id: uid, display_name: X.firstName(uid), role: role(uid) })),
+      choices: { receiver_can_confirm: true, agreement_rule: 'EVERYONE', can_leave_after_turn: true },
+      current: now ? versionOut(now) : null, proposal: newest && !newest.in_effect_at ? versionOut(newest) : null,
+      joining_closed: !!now, needs_new_schedule: !!now && now.members.slice().sort().join() !== members(s).slice().sort().join(),
+      next_turn_id: next ? next.id : null, turns, left,
+    };
+  }
+
+  window.__fxReceiver = (s, root) => { const hit = versions(s).flatMap(v => v.turns).find(t => t.id === (s.links || {})[root]); return hit ? hit.receiver_id : null; };
+  window.__fxCheckTurn = (s, subject, turn) => {
+    if (!turn) return current(s) ? fail(422, 'turn_required', 'Choose the turn this payment was for.') : null;
+    const hit = counted(s).find(({ t }) => t.id === turn);
+    if (!hit) return fail(409, 'turn_not_available', 'That turn is not in the agreed schedule. Reload and choose a turn.');
+    if (hit.t.receiver_id === subject) return fail(422, 'receiver_does_not_pay', 'The member whose turn it is does not pay in that turn.');
+    if (!hit.v.members.includes(subject)) return fail(422, 'not_in_schedule', 'This member is not part of that schedule.');
+    return null;
+  };
+
+  function propose(s, who, body) {
+    const stop = body.kind === 'STOP', order = body.order || [];
+    const known = ['kind', 'amount_cents', 'frequency', 'start_date', 'order', 'request_key'];
+    if (Object.keys(body).some(k => !known.includes(k))) return X.invalid('Extra inputs are not permitted');
+    if (!X.okKey(body.request_key)) return X.invalid('request_key must be 1-64 of A-Z a-z 0-9 _ -');
+    if (stop && (body.amount_cents || body.frequency || body.start_date || order.length)) return X.invalid('Stopping a schedule takes no amount, dates or turns.');
+    if (!stop) {
+      if (!Number.isInteger(body.amount_cents) || body.amount_cents <= 0) return X.invalid('amount_cents must be a whole number of cents above 0');
+      if (!['WEEKLY', 'BIWEEKLY', 'MONTHLY'].includes(body.frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(body.start_date || '') || !order.length) return X.invalid('A schedule needs an amount, how often, a start date and the order of turns.');
+      if (new Set(order).size !== order.length) return X.invalid('Each member has one turn in a schedule.');
+      if (Math.abs(Date.parse(body.start_date) - Date.parse(iso(Date.now()))) > 366 * DAY) return X.invalid('The start date must be within a year of today.');
+    }
+    if (who !== X.ORG) return fail(403, 'organizer_required', 'Only the organizer can propose a schedule.');
+    const fp = JSON.stringify([body.kind || 'SCHEDULE', body.amount_cents, body.frequency, body.start_date, order]);
+    const old = versions(s).find(v => v.key === body.request_key);
+    if (old) return old.fp === fp ? X.reply(201, view(s, who)) : fail(409, 'request_key_reused', 'This request key was already used for a different request.');
+    const all = members(s);
+    if (stop && !current(s)) return fail(409, 'no_schedule', 'This circle has no agreed schedule to stop.');
+    if (!stop) {
+      if (all.length < 2) return fail(422, 'needs_members', 'A schedule needs at least two members.');
+      if (order.some(u => !all.includes(u))) return fail(422, 'order_has_non_member', 'Only current members can have a turn.');
+      const had = (u) => sinceStop(s).flatMap(v => v.turns).filter(t => t.receiver_id === u && paid(s, t.id).some(e => e.state === 'CONFIRMED')).length;
+      const planned = (u) => had(u) + (order.includes(u) ? 1 : 0), most = Math.max(...all.map(planned));
+      if (all.some(u => !order.includes(u) && planned(u) < most)) return fail(422, 'member_without_turn', 'Give every member a turn. Only someone whose turn was already confirmed can be left out.');
+    }
+    const dates = stop ? [] : dueDates(body.start_date, body.frequency, order.length);
+    const v = { id: X.newId(), version: versions(s).length + 1, kind: stop ? 'STOP' : 'SCHEDULE', amount_cents: body.amount_cents || null,
+      frequency: body.frequency || null, start_date: body.start_date || null, proposed_by: who, proposed_at: new Date().toISOString(),
+      members: all, agreed: [], in_effect_at: null, key: body.request_key, fp,
+      turns: order.map((uid, i) => ({ id: X.newId(), turn_number: i + 1, receiver_id: uid, due_date: dates[i] })) };
+    versions(s).push(v);
+    if (all.includes(who)) agree(s, v, who); else X.save(s);
+    return X.reply(201, view(s, who));
+  }
+
+  window.__fxSchedule = (method, path, rawBody) => {
+    const m = path.match(/^\/groups\/([^/]+)\/schedule(\/.*)?$/), s = X.load(), who = X.actor(), rest = (m && m[2]) || '';
+    if (!m || m[1] !== X.G || !members(s).includes(who)) return X.unavailable();
+    if (method === 'GET' && rest === '') return X.reply(200, view(s, who));
+    if (method === 'POST' && rest === '/proposals') return propose(s, who, JSON.parse(rawBody || '{}'));
+    const act = rest.match(/^\/proposals\/([^/]+)\/agree$/);
+    if (method !== 'POST' || !act) return X.reply(404, { detail: 'Not Found' });
+    const v = versions(s).find(x => x.id === act[1]);
+    if (!v) return X.unavailable();
+    if (v !== versions(s).slice(-1)[0]) return fail(409, 'schedule_changed', 'There is a newer schedule. Reload and look at that one.');
+    if (!v.members.includes(who)) return fail(403, 'not_in_schedule', 'You are not part of this schedule.');
+    if (!v.agreed.includes(who)) {
+      if (!v.in_effect_at && v.members.slice().sort().join() !== members(s).slice().sort().join()) return fail(409, 'members_changed', 'The members changed since this schedule was proposed. The organizer proposes a new one.');
+      agree(s, v, who);
+    }
+    return X.reply(200, view(s, who));
   };
 }
 
@@ -380,44 +545,46 @@ function personaBarHtml() {
     + `<span>Test only, persona:</span>${buttons}<button type="button" data-testid="persona-reset" style="${btn}">Reset</button></div>`;
 }
 
-function recordsBlock() {
+function recordsBlock(schedules) {
   const cfg = { personas: PERSONAS, circleId: RECORD_CIRCLE_ID, circleName: 'Synthetic records circle' };
   return `<template id="fxPersonaBarTpl">${personaBarHtml()}</template>
 <script data-fixture="records">
 // ── Record-only fixture (test harness only — NOT committed, never served) ─────
 (${fixtureRecords.toString()})(${JSON.stringify(cfg)});
-(${fixturePersonaBar.toString()})(${JSON.stringify(cfg)});
+${schedules ? `(${fixtureSchedule.toString()})();\n` : ''}(${fixturePersonaBar.toString()})(${JSON.stringify(cfg)});
 </script>
 `;
 }
 
-// Write boot-test.html (or, with { records: true }, boot-test-records.html) from
-// the current app.html + mock. Returns the file path.
-export function generateHarness({ records = false } = {}) {
+// Write boot-test.html (or, with { records: true }, boot-test-records.html, or with
+// { schedules: true }, boot-test-schedule.html) from the current app.html + mock.
+// Returns the file path.
+export function generateHarness({ records = false, schedules = false } = {}) {
+  records = records || schedules;
   const appHtml = readFileSync(join(SOL, 'app.html'), 'utf8');
   // The mock goes before the first core script that reads the session (core/session.js
   // when app.html has it, else core/state.js).
   const sessionTag = '<script src="/sol/app/core/session.js"></script>';
   const marker = appHtml.includes(sessionTag) ? sessionTag : '<script src="/sol/app/core/state.js"></script>';
   if (!appHtml.includes(marker)) throw new Error('state.js script tag not found in app.html');
-  let out = appHtml.replace(marker, mockBlock(records) + marker);
+  let out = appHtml.replace(marker, mockBlock(records, schedules) + marker);
   if (records) {
     // Fixture only: switch the record-only page on once features.js has defined SOL_FEATURES.
     const featTag = '<script src="/sol/app/core/features.js"></script>';
     if (!out.includes(featTag)) throw new Error('features.js script tag not found in app.html');
-    out = out.replace(featTag, featTag + '\n<script data-fixture="records-flag">window.SOL_FEATURES = window.SOL_FEATURES || {}; window.SOL_FEATURES.record_only = true;</script>');
+    out = out.replace(featTag, featTag + '\n<script data-fixture="records-flag">window.SOL_FEATURES = window.SOL_FEATURES || {}; window.SOL_FEATURES.record_only = true;' + (schedules ? ' window.SOL_FEATURES.record_schedules = true;' : '') + '</script>');
   }
   // Cache-bust every /sol/app asset so a static server with no cache headers
   // can't serve a stale module across edits.
   const v = Date.now();
   out = out.replace(/(src|href)="(\/sol\/app\/[^"]+?)"/g, `$1="$2?v=${v}"`);
-  const path = records ? RECORDS_HARNESS_PATH : HARNESS_PATH;
+  const path = schedules ? SCHEDULE_HARNESS_PATH : records ? RECORDS_HARNESS_PATH : HARNESS_PATH;
   writeFileSync(path, out, 'utf8');
   return path;
 }
 
-// Allow running directly: node harness.mjs [--records]
+// Allow running directly: node harness.mjs [--records | --schedules]
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const p = generateHarness({ records: process.argv.includes('--records') });
+  const p = generateHarness({ records: process.argv.includes('--records'), schedules: process.argv.includes('--schedules') });
   console.log('wrote', p);
 }

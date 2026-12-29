@@ -15,6 +15,9 @@
 // Backend: GET/POST /groups/{id}/records... (the Sol API).
 // The server is the authority: buttons shown here are UX only.
 //
+// Turns and due dates (pages/schedule.js) join this page only while
+// SOL_FEATURES.record_schedules is on; `schedule` is null otherwise.
+//
 // Strings: English only. Kreyol and French versions need review by a fluent
 // speaker before they are published; none are shipped here.
 
@@ -67,6 +70,17 @@ const REC_STR = {
     record_unavailable: 'This record is not available.',
     record_only_unavailable: 'Record-only circles are not available.',
     co_organizer_must_be_another_member: 'The co-organizer must be another member of this circle.',
+    turn_required: 'This circle now has an agreed schedule. Choose the turn this payment was for.',
+    turn_not_available: 'That turn is no longer in the schedule. The page now shows the latest one; choose a turn.',
+    receiver_does_not_pay: 'The member whose turn it is does not pay in that turn.',
+    not_in_schedule: 'This member is not part of that schedule.',
+    no_schedule: 'This circle has no agreed schedule to stop.',
+    needs_members: 'A schedule needs at least two members.',
+    order_has_non_member: 'Only current members can have a turn. Reload the page and try again.',
+    member_without_turn: 'Give every member a turn. Only someone whose turn was already confirmed can be left out.',
+    schedule_changed: 'There is a newer schedule. The page now shows it; read it first.',
+    members_changed: 'The members changed since this was proposed. The organizer has to propose a new schedule.',
+    circle_closed: 'This circle is closed.',
   },
   genericError: 'Something went wrong. Nothing was saved. Please try again.',
 };
@@ -74,6 +88,7 @@ const REC_STR = {
 let _recGroups = [];          // record-only circles the member belongs to
 let _recGroupId = null;       // the circle shown
 let _recBook = null;          // last GET /groups/{id}/records
+let _recSchedule = null;      // last GET /groups/{id}/schedule, or null (pages/schedule.js)
 const _recKeys = new Map();   // pending write -> request key, so a retry replays
 
 function recFill(tpl, vals) { return String(tpl).replace(/\{(\w+)\}/g, (_, k) => (k in vals ? vals[k] : '')); }
@@ -107,11 +122,12 @@ function _recKey(sig) {
 
 // Which buttons an entry shows for this viewer (UX only; the server decides).
 // Confirm stays visible on a confirmer's own record so the refusal is shown.
-function recActions(entry, viewer) {
+// receiverId: the member whose turn the payment was for, when they may confirm it.
+function recActions(entry, viewer, receiverId) {
   const role = viewer && viewer.role;
   const state = entry && entry.state;
   return {
-    confirm: (role === 'ORGANIZER' || role === 'CO_ORGANIZER') && state === 'SELF_REPORTED',
+    confirm: (role === 'ORGANIZER' || role === 'CO_ORGANIZER' || (!!receiverId && viewer.user_id === receiverId)) && state === 'SELF_REPORTED',
     dispute: state !== 'DISPUTED',
     correct: role === 'ORGANIZER' && state !== 'CONFIRMED',
   };
@@ -121,13 +137,14 @@ function recActions(entry, viewer) {
 // organizer and the co-organizer (when there is one) each recorded an amount of
 // it (report or correction) or are the person it is about. The server applies the
 // same rule; this only explains why nobody can confirm. No other role is invented.
-function recNeedsIndependent(entry, book) {
+// A receiver who may confirm (receiverId) counts as one more confirmer.
+function recNeedsIndependent(entry, book, receiverId) {
   if (!entry || !book || entry.state !== 'SELF_REPORTED') return false;
   const excluded = new Set([entry.subject_id]);
   for (const e of entry.events || []) {
     if (e.kind === 'REPORT' || e.kind === 'CORRECTION') excluded.add(e.actor_id);
   }
-  const confirmers = [book.organizer_id, book.co_organizer_id].filter(Boolean);
+  const confirmers = [book.organizer_id, book.co_organizer_id, receiverId].filter(Boolean);
   return confirmers.every(id => excluded.has(id));
 }
 
@@ -167,8 +184,9 @@ function _recChip(state) {
   return `<span class="status status--${v}" aria-label="Status: ${esc(label)}">${esc(label)}</span>`;
 }
 
-function _recEntryHtml(entry, book) {
-  const a = recActions(entry, book.viewer);
+function _recEntryHtml(entry, book, schedule) {
+  const receiver = schedule ? schReceiverConfirms(schedule, entry.root_id) : null;
+  const a = recActions(entry, book.viewer, receiver);
   const ids = `data-root="${esc(entry.root_id)}" data-rev="${esc(entry.revision_id)}"`;
   const btn = (kind, cls, label) => `<button type="button" class="btn ${cls} btn-sm" data-rec-action="${kind}" ${ids}>${esc(label)}</button>`;
   const actions = [
@@ -183,7 +201,7 @@ function _recEntryHtml(entry, book) {
       <span class="rec-entry__amt">${esc(fmt$(entry.amount_cents))}</span>
       ${_recChip(entry.state)}
     </div>
-    ${recNeedsIndependent(entry, book) ? `<p class="hint-muted rec-needs" role="note" data-rec-needs-independent>${esc(REC_STR.needsIndependent)}</p>` : ''}
+    ${schedule ? schEntryLineHtml(schedule, entry.root_id) : ''}${recNeedsIndependent(entry, book, receiver) ? `<p class="hint-muted rec-needs" role="note" data-rec-needs-independent>${esc(REC_STR.needsIndependent)}</p>` : ''}
     ${actions ? `<div class="rec-entry__actions">${actions}</div>` : ''}
     ${a.correct ? `<div class="rec-correct" data-rec-correct="${esc(entry.root_id)}" hidden>
       <label class="rec-label">${esc(REC_STR.newAmount)}
@@ -217,16 +235,16 @@ function _recCoOrganizerHtml(book) {
   </section>`;
 }
 
-function _recReportHtml(book) {
+function _recReportHtml(book, schedule) {
   const organizer = book.viewer && book.viewer.role === 'ORGANIZER';
   const members = (book.people || []).filter(p => p.role !== 'FORMER_MEMBER' && p.user_id !== book.viewer.user_id);
   const forField = organizer && members.length ? `<label class="rec-label">${esc(REC_STR.forLabel)}
-      <select class="input" id="recFor"><option value="">${esc(REC_STR.forSelf)}</option>${members.map(p => `<option value="${esc(p.user_id)}">${esc(p.display_name)}</option>`).join('')}</select></label>` : '';
+      <select class="input" id="recFor"${schedule ? ' onchange="schPayerChanged()"' : ''}><option value="">${esc(REC_STR.forSelf)}</option>${members.map(p => `<option value="${esc(p.user_id)}">${esc(p.display_name)}</option>`).join('')}</select></label>` : '';
   return `<section class="form-box rec-report" aria-labelledby="recReportTitle">
     <h3 id="recReportTitle">${esc(REC_STR.formTitle)}</h3>
     <p class="hint-muted">${esc(REC_STR.formHint)}</p>
     <form data-rec-report onsubmit="recSubmitReport(event)" novalidate>
-      ${forField}
+      ${forField}${schedule ? schTurnFieldHtml(schedule) : ''}
       <label class="rec-label">${esc(REC_STR.amountLabel)}
         <input class="input" id="recAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="50.00"></label>
       <p class="err" role="alert" id="recReportErr" hidden></p>
@@ -236,16 +254,18 @@ function _recReportHtml(book) {
 }
 
 // The whole page body for one circle's book (HTML string; every value escaped).
-function recRenderBook(book) {
+// schedule: the circle's turns and due dates, or null while they are not shown.
+function recRenderBook(book, schedule) {
+  const receiverConfirms = !!(schedule && schedule.current && schedule.choices.receiver_can_confirm);
   const role = book.viewer && book.viewer.role;
   const entries = book.entries || [];
   return `<div class="rec-notice" role="note">${esc(book.notice || REC_STR.notice)}</div>
   <h2 class="rec-circle">${esc(book.group_name)}</h2>
-  <p class="hint-muted rec-you">${esc(recFill(REC_STR.you, { role: REC_STR.role[role] || REC_STR.role.MEMBER }))}${role === 'MEMBER' ? ' ' + esc(REC_STR.confirmHint) : ''}</p>
-  ${role === 'ORGANIZER' ? _recCoOrganizerHtml(book) : ''}
-  ${_recReportHtml(book)}
+  <p class="hint-muted rec-you">${esc(recFill(REC_STR.you, { role: REC_STR.role[role] || REC_STR.role.MEMBER }))}${role === 'MEMBER' ? ' ' + esc(receiverConfirms ? SCH_STR.confirmHint : REC_STR.confirmHint) : ''}</p>
+  ${schedule ? schSectionHtml(schedule) : ''}${role === 'ORGANIZER' ? _recCoOrganizerHtml(book) : ''}
+  ${_recReportHtml(book, schedule)}
   <section class="rec-entries" aria-label="Records">
-    ${entries.length ? entries.map(e => _recEntryHtml(e, book)).join('') : `<p class="hint-muted rec-empty">${esc(REC_STR.empty)}</p>`}
+    ${entries.length ? entries.map(e => _recEntryHtml(e, book, schedule)).join('') : `<p class="hint-muted rec-empty">${esc(REC_STR.empty)}</p>`}
   </section>`;
 }
 
@@ -265,7 +285,7 @@ async function loadRecords() {
   if (!featureOn('record_only')) return;   // hard gate — dark unless SOL_FEATURES.record_only
   const box = _recBody();
   if (!box) return;
-  if (!box._recWired) { box.addEventListener('click', recOnClick); box._recWired = true; }
+  if (!box._recWired) { box.addEventListener('click', recOnClick); box.addEventListener('click', schOnClick); box._recWired = true; }
   box.innerHTML = '<div class="spinner"></div>';
   try {
     const groups = await api('/groups');
@@ -281,9 +301,9 @@ async function loadRecords() {
 
 async function recRefresh() {
   const box = _recBody();
-  _recBook = await api(_recPath(''));
+  [_recBook, _recSchedule] = await Promise.all([api(_recPath('')), schLoad(_recGroupId)]);
   const open = new Set([...box.querySelectorAll('details[data-rec-history][open]')].map(d => d.closest('[data-rec-entry]')?.dataset.recEntry));
-  box.innerHTML = _recPickerHtml() + recRenderBook(_recBook);
+  box.innerHTML = _recPickerHtml() + recRenderBook(_recBook, _recSchedule);
   box.querySelectorAll('[data-rec-entry]').forEach(el => { if (open.has(el.dataset.recEntry)) el.querySelector('details')?.setAttribute('open', ''); });
 }
 
@@ -292,17 +312,19 @@ function recPickCircle(id) { _recGroupId = id; recRefresh().catch(e => { if (!_a
 // One record write. errSel is a selector, looked up after any re-render. The
 // request key stays with the same write until it succeeds, so a retry after a
 // lost answer replays the saved record instead of adding a second one.
+// body null: the request carries nothing (the server repeats it safely by itself).
+const REC_STALE = ['record_version_changed', 'turn_required', 'turn_not_available', 'schedule_changed', 'members_changed'];   // reload, then say why
 async function _recWrite(sig, method, path, body, errSel, okMsg) {
   if (!SolGuard.acquire('rec:' + sig)) return false;
   try {
-    await api(path, { method, body: JSON.stringify({ ...body, request_key: _recKey(sig) }) });
+    await api(path, body === null ? { method } : { method, body: JSON.stringify({ ...body, request_key: _recKey(sig) }) });
     _recKeys.delete(sig);
     _recSay(okMsg);
     await recRefresh();
     return true;
   } catch (e) {
     if (_aborted(e)) return false;
-    if (e && e.detail && e.detail.error === 'record_version_changed') {
+    if (e && e.detail && REC_STALE.includes(e.detail.error)) {
       _recKeys.delete(sig);
       try { await recRefresh(); } catch {}
     }
@@ -320,9 +342,13 @@ async function recSubmitReport(ev) {
   const cents = recParseCents(document.getElementById('recAmount')?.value);
   if (cents === null) { _recShowErr(errEl, REC_STR.amountInvalid); return; }
   const subject = document.getElementById('recFor')?.value || '';
+  const turnEl = document.getElementById('recTurn');   // there only with an agreed schedule
+  const turn = turnEl ? turnEl.value : '';
+  if (turnEl && !turn) { _recShowErr(errEl, SCH_STR.turnMissing); return; }
   const body = { amount_cents: cents };
   if (subject) body.subject_id = subject;
-  await _recWrite(`report:${_recGroupId}:${subject}:${cents}`, 'POST', _recPath('/reports'), body, '#recReportErr', REC_STR.saved);
+  if (turn) body.turn_id = turn;
+  await _recWrite(`report:${_recGroupId}:${subject}:${cents}${turn && ':' + turn}`, 'POST', _recPath('/reports'), body, '#recReportErr', REC_STR.saved);
 }
 
 async function recOnClick(ev) {
