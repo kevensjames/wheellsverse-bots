@@ -12,6 +12,7 @@
 //   node tests/sol-frontend/harness.mjs            (boot-test.html)
 //   node tests/sol-frontend/harness.mjs --records  (boot-test-records.html)
 //   node tests/sol-frontend/harness.mjs --schedules  (boot-test-schedule.html)
+//   add --silent for the silent member rule and a fourth persona (Ben)
 //
 // Records mode (generateHarness({ records: true }), file boot-test-records.html,
 // also git-ignored): record-only circles, owner decisions 2026-11-30. It switches
@@ -46,6 +47,8 @@ export const PERSONAS = {
   member: { id: '0aaa0002-0000-4000-8000-00000000a002', full_name: 'Ana Member', email: 'ana@fixture.invalid', label: 'Member (Ana)' },
   co_organizer: { id: '0aaa0003-0000-4000-8000-00000000a003', full_name: 'Cora Member', email: 'cora@fixture.invalid', label: 'Co-organizer (Cora)' },
 };
+// Going on without a silent member needs three others, so that mode has a fourth persona.
+export const FOURTH_PERSONA = { id: '0aaa0004-0000-4000-8000-00000000a004', full_name: 'Ben Member', email: 'ben@fixture.invalid', label: 'Member (Ben)' };
 
 // Stable fake ids (never real). Exported so journeys.mjs can reference them.
 export const IDS = {
@@ -128,7 +131,7 @@ function seed() {
   };
 }
 
-function mockBlock(records, schedules) {
+function mockBlock(records, schedules, silent) {
   // Injected verbatim into the page <head>; runs before the module scripts.
   return `
 <script data-fixture="mock">
@@ -207,7 +210,7 @@ window.fetch = async (u, o) => {
   return { ok: status >= 200 && status < 300, status, statusText: '', json: async () => body, text: async () => JSON.stringify(body) };
 };
 </script>
-${records ? recordsBlock(schedules) : ''}`;
+${records ? recordsBlock(schedules, silent) : ''}`;
 }
 
 // ── Records mode (in-page code; injected with Function.prototype.toString) ────
@@ -217,7 +220,7 @@ function fixtureRecords(cfg) {
   const KEY = 'sol_fixture_records', MAX = 9007199254740991, EVIDENCE = 'SELF_REPORTED_NOT_PAYMENT';
   const NOTICE = 'Members pay each other outside MYSOL. MYSOL keeps these records only. It never collects, holds or sends money.';
   const P = cfg.personas, G = cfg.circleId, ORG = P.organizer.id;
-  const MEMBERS = [P.organizer.id, P.member.id, P.co_organizer.id];
+  const MEMBERS = [P.organizer.id, P.member.id, P.co_organizer.id].concat(P.fourth ? [P.fourth.id] : []);
   const persona = () => { const k = sessionStorage.getItem('sol_fixture_persona'); return P[k] ? k : 'organizer'; };
   const actor = () => P[persona()].id;
   const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || null; } catch (e) { return null; } };
@@ -243,7 +246,7 @@ function fixtureRecords(cfg) {
     const state = reviews(h, latest.id, 'DISPUTE').length ? 'DISPUTED' : reviews(h, latest.id, 'CONFIRMATION').length ? 'CONFIRMED' : 'SELF_REPORTED';
     return { root_id: root, payer: latest.subject_id, amount_cents: latest.amount_cents, state };
   }
-  window.__fxShared = { load: () => load() || fresh(), save, actor, reply, fail, invalid, unavailable, role, firstName, newId, okKey, stateOf, MEMBERS, G, ORG };
+  window.__fxShared = { load: () => load() || fresh(), save, actor, reply, fail, invalid, unavailable, role, firstName, newId, okKey, stateOf, MEMBERS, G, ORG, silentRule: !!cfg.silent };
 
   function book(s, who) {
     const roots = [];
@@ -385,15 +388,47 @@ function fixtureSchedule() {
     if (total('CONFIRMED', 'SELF_REPORTED') >= amount) return 'REPORTED';
     return today() > due ? 'PAST_DUE' : 'DUE';
   }
+  // The one last member a version waits for, and the notice nobody answered yet.
+  const ANSWERING = 'EVERYONE_ANSWERING', RULE = X.silentRule ? ANSWERING : 'EVERYONE';
+  const silentOf = (v) => { const w = v.members.filter(m => !v.agreed.includes(m)); return v.rule === ANSWERING && !v.in_effect_at && w.length === 1 ? w[0] : null; };
+  const noticeOf = (v) => (v.notices || []).find(n => !n.answered_at && !v.agreed.includes(n.user_id)) || null;
+  const markFrom = (v, uid) => Math.max(Date.parse(v.proposed_at), ...(v.notices || []).filter(n => n.user_id === uid && n.answered_at).map(n => Date.parse(n.answered_at))) + 7 * DAY;
+  function settle(s, v) {
+    const uid = silentOf(v), n = noticeOf(v);
+    const goOn = uid && n && n.agreed.length === v.members.length - 1 && n.agreed.length >= 3 && Date.now() >= Date.parse(n.opened_at) + 3 * DAY;
+    if (!v.in_effect_at && (v.agreed.length >= v.members.length || goOn)) v.in_effect_at = new Date().toISOString();
+    X.save(s);
+  }
   function agree(s, v, who) {
     if (!v.agreed.includes(who)) v.agreed.push(who);
-    if (!v.in_effect_at && v.agreed.length >= v.members.length) v.in_effect_at = new Date().toISOString();
-    X.save(s);
+    settle(s, v);
+  }
+  function silentOut(v) {
+    const uid = silentOf(v), n = noticeOf(v);
+    if (!uid) return null;
+    return { user_id: uid, enough_others: v.agreed.length >= 3, can_mark_from: new Date(markFrom(v, uid)).toISOString(),
+      notice: n && { opened_by: n.opened_by, opened_at: n.opened_at, agreed: n.agreed.slice().sort(),
+        waiting_for: v.members.filter(m => m !== uid && !n.agreed.includes(m)).sort(), can_go_on_from: new Date(Date.parse(n.opened_at) + 3 * DAY).toISOString() } };
+  }
+  function goOn(s, v, who, uid) {
+    if (v.rule !== ANSWERING) return fail(403, 'silent_rule_unavailable', 'This schedule needs every member to agree.');
+    if (who === uid) return fail(403, 'not_about_yourself', 'The other members decide this.');
+    if (silentOf(v) !== uid) return fail(409, 'not_the_last_one', 'This works only when one last member has not agreed yet.');
+    if (v.agreed.length < 3) return fail(409, 'too_few_to_go_on', 'At least three members have to agree to go on without someone.');
+    let n = noticeOf(v);
+    if (!n) {
+      if (Date.now() < markFrom(v, uid)) return fail(409, 'too_early', 'This member still has time to answer.');
+      n = { user_id: uid, opened_by: who, opened_at: new Date().toISOString(), agreed: [], answered_at: null };
+      (v.notices = v.notices || []).push(n);
+    }
+    if (!n.agreed.includes(who)) n.agreed.push(who);
+    settle(s, v);
+    return null;
   }
   function versionOut(v) {
     return { id: v.id, version: v.version, kind: v.kind, amount_cents: v.amount_cents, frequency: v.frequency, start_date: v.start_date,
-      proposed_by: v.proposed_by, proposed_at: v.proposed_at, agreement_rule: 'EVERYONE', agreements_needed: v.members.length,
-      agreed: v.agreed.slice().sort(), waiting_for: v.members.filter(m => !v.agreed.includes(m)).sort(), in_effect_at: v.in_effect_at, turns: v.turns };
+      proposed_by: v.proposed_by, proposed_at: v.proposed_at, agreement_rule: v.rule, agreements_needed: v.members.length,
+      agreed: v.agreed.slice().sort(), waiting_for: v.members.filter(m => !v.agreed.includes(m)).sort(), in_effect_at: v.in_effect_at, silent: silentOut(v), turns: v.turns };
   }
   function view(s, who) {
     const now = current(s), newest = versions(s).slice(-1)[0], all = counted(s), rotation = sinceStop(s);
@@ -418,7 +453,7 @@ function fixtureSchedule() {
     return {
       group_id: X.G, group_name: 'Synthetic records circle', notice: NOTICE, viewer: { user_id: who, role: role(who) },
       people: X.MEMBERS.filter(m => members(s).includes(m) || versions(s).some(v => v.members.includes(m))).map(uid => ({ user_id: uid, display_name: X.firstName(uid), role: role(uid) })),
-      choices: { receiver_can_confirm: true, agreement_rule: 'EVERYONE', can_leave_after_turn: true },
+      choices: { receiver_can_confirm: true, agreement_rule: RULE, can_leave_after_turn: true },
       current: now ? versionOut(now) : null, proposal: newest && !newest.in_effect_at ? versionOut(newest) : null,
       joining_closed: !!now, needs_new_schedule: !!now && now.members.slice().sort().join() !== members(s).slice().sort().join(),
       next_turn_id: next ? next.id : null, turns, left,
@@ -463,7 +498,7 @@ function fixtureSchedule() {
     const dates = stop ? [] : dueDates(body.start_date, body.frequency, order.length);
     const v = { id: X.newId(), version: versions(s).length + 1, kind: stop ? 'STOP' : 'SCHEDULE', amount_cents: body.amount_cents || null,
       frequency: body.frequency || null, start_date: body.start_date || null, proposed_by: who, proposed_at: new Date().toISOString(),
-      members: all, agreed: [], in_effect_at: null, key: body.request_key, fp,
+      members: all, agreed: [], rule: RULE, in_effect_at: null, key: body.request_key, fp,
       turns: order.map((uid, i) => ({ id: X.newId(), turn_number: i + 1, receiver_id: uid, due_date: dates[i] })) };
     versions(s).push(v);
     if (all.includes(who)) agree(s, v, who); else X.save(s);
@@ -475,13 +510,18 @@ function fixtureSchedule() {
     if (!m || m[1] !== X.G || !members(s).includes(who)) return X.unavailable();
     if (method === 'GET' && rest === '') return X.reply(200, view(s, who));
     if (method === 'POST' && rest === '/proposals') return propose(s, who, JSON.parse(rawBody || '{}'));
-    const act = rest.match(/^\/proposals\/([^/]+)\/agree$/);
+    const act = rest.match(/^\/proposals\/([^/]+)\/(?:agree|here|without\/([^/]+))$/);
     if (method !== 'POST' || !act) return X.reply(404, { detail: 'Not Found' });
     const v = versions(s).find(x => x.id === act[1]);
     if (!v) return X.unavailable();
     if (v !== versions(s).slice(-1)[0]) return fail(409, 'schedule_changed', 'There is a newer schedule. Reload and look at that one.');
     if (!v.members.includes(who)) return fail(403, 'not_in_schedule', 'You are not part of this schedule.');
-    if (!v.agreed.includes(who)) {
+    const fits = v.in_effect_at || v.members.slice().sort().join() === members(s).slice().sort().join();
+    if (!/agree$/.test(rest)) {   // the silent member rule
+      if (!fits) return fail(409, 'members_changed', 'The members changed since this schedule was proposed. The organizer proposes a new one.');
+      if (act[2]) { const refused = v.in_effect_at ? null : goOn(s, v, who, act[2]); if (refused) return refused; }
+      else { const n = noticeOf(v); if (n && !v.in_effect_at && n.user_id === who) { n.answered_at = new Date().toISOString(); X.save(s); } }
+    } else if (!v.agreed.includes(who)) {
       if (!v.in_effect_at && v.members.slice().sort().join() !== members(s).slice().sort().join()) return fail(409, 'members_changed', 'The members changed since this schedule was proposed. The organizer proposes a new one.');
       agree(s, v, who);
     }
@@ -537,17 +577,18 @@ function fixturePersonaBar(cfg) {
   else { mount(); returnToRecords(); }
 }
 
-function personaBarHtml() {
+function personaBarHtml(personas) {
   const btn = 'min-height:44px;min-width:44px;padding:0 10px;border-radius:8px;border:1px solid #9ca3af;background:#1f2937;color:#fff;font:inherit;cursor:pointer';
-  const buttons = Object.entries(PERSONAS).map(([key, p]) =>
+  const buttons = Object.entries(personas).map(([key, p]) =>
     `<button type="button" data-persona="${key}" data-testid="persona-${key}" aria-pressed="false" style="${btn}">${p.label}</button>`).join('');
   return `<div id="fxPersonaBar" role="group" aria-label="Fixture persona (test only)" style="position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:6px 8px;background:#111827;color:#fff;font:13px/1.2 system-ui,sans-serif;box-sizing:border-box;max-width:100vw">`
     + `<span>Test only, persona:</span>${buttons}<button type="button" data-testid="persona-reset" style="${btn}">Reset</button></div>`;
 }
 
-function recordsBlock(schedules) {
-  const cfg = { personas: PERSONAS, circleId: RECORD_CIRCLE_ID, circleName: 'Synthetic records circle' };
-  return `<template id="fxPersonaBarTpl">${personaBarHtml()}</template>
+function recordsBlock(schedules, silent) {
+  const personas = silent ? { ...PERSONAS, fourth: FOURTH_PERSONA } : PERSONAS;
+  const cfg = { personas, circleId: RECORD_CIRCLE_ID, circleName: 'Synthetic records circle', ...(silent ? { silent } : {}) };
+  return `<template id="fxPersonaBarTpl">${personaBarHtml(personas)}</template>
 <script data-fixture="records">
 // ── Record-only fixture (test harness only — NOT committed, never served) ─────
 (${fixtureRecords.toString()})(${JSON.stringify(cfg)});
@@ -559,7 +600,8 @@ ${schedules ? `(${fixtureSchedule.toString()})();\n` : ''}(${fixturePersonaBar.t
 // Write boot-test.html (or, with { records: true }, boot-test-records.html, or with
 // { schedules: true }, boot-test-schedule.html) from the current app.html + mock.
 // Returns the file path.
-export function generateHarness({ records = false, schedules = false } = {}) {
+export function generateHarness({ records = false, schedules = false, silent = false } = {}) {
+  schedules = schedules || silent;
   records = records || schedules;
   const appHtml = readFileSync(join(SOL, 'app.html'), 'utf8');
   // The mock goes before the first core script that reads the session (core/session.js
@@ -567,7 +609,7 @@ export function generateHarness({ records = false, schedules = false } = {}) {
   const sessionTag = '<script src="/sol/app/core/session.js"></script>';
   const marker = appHtml.includes(sessionTag) ? sessionTag : '<script src="/sol/app/core/state.js"></script>';
   if (!appHtml.includes(marker)) throw new Error('state.js script tag not found in app.html');
-  let out = appHtml.replace(marker, mockBlock(records, schedules) + marker);
+  let out = appHtml.replace(marker, mockBlock(records, schedules, silent) + marker);
   if (records) {
     // Fixture only: switch the record-only page on once features.js has defined SOL_FEATURES.
     const featTag = '<script src="/sol/app/core/features.js"></script>';
@@ -583,8 +625,8 @@ export function generateHarness({ records = false, schedules = false } = {}) {
   return path;
 }
 
-// Allow running directly: node harness.mjs [--records | --schedules]
+// Allow running directly: node harness.mjs [--records | --schedules | --silent]
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const p = generateHarness({ records: process.argv.includes('--records'), schedules: process.argv.includes('--schedules') });
+  const p = generateHarness({ records: process.argv.includes('--records'), schedules: process.argv.includes('--schedules'), silent: process.argv.includes('--silent') });
   console.log('wrote', p);
 }

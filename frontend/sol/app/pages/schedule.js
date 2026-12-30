@@ -13,7 +13,10 @@
 //   - the organizer proposes the amount, how often, the start date and the order;
 //   - it counts once the members agreed to exactly that version;
 //   - each turn shows who receives it, when it is due and what each payer recorded;
-//   - someone who left stays visible, with what was recorded for their turn.
+//   - someone who left stays visible, with what was recorded for their turn;
+//   - when one last member does not answer, the others can go on without them, only
+//     if the server offers it (proposal.silent; its switch is off, an open owner
+//     choice). MYSOL sends that member nothing: they see the notice when they look.
 // Backend: GET /groups/{id}/schedule and POST .../schedule/proposals[/{id}/agree].
 // The server is the authority: due dates and states are its answers, never worked
 // out here.
@@ -62,6 +65,29 @@ const SCH_STR = {
   stopText: 'If the members agree, the circle has no schedule and new members can join again. The records stay.',
   ruleEveryone: 'It counts only when every member agreed.',
   ruleMajority: 'It counts when {n} members agreed.',
+  ruleAnswering: 'It counts when every member agreed. If one last member does not answer for 7 days, another member can mark them as not responding. After 3 more days it can count without them, if all the others agree, three at least.',
+  silentLast: '{name} is the only one who has not agreed yet. If they do not answer, you can mark them as not responding from {when}.',
+  silentFew: '{name} is the only one who has not agreed yet. This circle is too small to go on without them: at least three others have to agree.',
+  silentCanMark: '{name} is the only one who has not agreed, and the time to answer is over. MYSOL does not send them a message, so try to reach them yourself first.',
+  silentMarkHint: 'Everyone sees this, {name} too. It also counts as your own agreement to go on without them.',
+  silentStays: 'They stay in the circle and in the records, with their turn and the payments in the plan.',
+  silentMark: 'Mark {name} as not responding',
+  silentNotice: '{opener} marked {name} as not responding on {when}. If they do not answer, this can count without them from {until}.',
+  silentAgreed: 'Agreed to go on without {name}: {list}.',
+  silentWaiting: 'Not yet: {list}.',
+  silentAgree: 'I agree to go on without {name}',
+  silentNow: 'Go on without {name} now',
+  silentReady: 'The time to answer is over and all the others agreed.',
+  silentSaved: 'Saved.',
+  silentYouLast: 'Everyone else agreed. If you do not answer, the others can mark you as not responding from {when}.',
+  silentYouFew: 'Everyone else agreed. It counts only when you agree too.',
+  silentYou: '{opener} marked you as not responding on {when}. If you do not answer, this can count without you from {until}.',
+  silentYouPlan: 'You would stay in the circle, with your turn and the payments in this plan.',
+  silentHere: 'I\'m here',
+  silentHereHint: 'This stops it, and the 7 days start again. It agrees to nothing.',
+  silentHereSaved: 'The circle sees that you are here.',
+  silentTook: 'It took effect without an answer from {list}.',
+  silentTookYou: 'This schedule took effect without your answer. If it does not fit you, tell the organizer, who can propose a new one.',
   agreed: 'Agreed: {list}.',
   waiting: 'Not yet: {list}.',
   agree: 'I agree to this plan',
@@ -191,9 +217,44 @@ function _schCurrentHtml(s) {
     ${_schMineHtml(s)}
     ${s.needs_new_schedule ? `<p class="sch-warn" role="note">${esc(SCH_STR.needsNew)}</p>` : ''}
     ${_schP('hint-muted', _schSummary(s.current))}
-    ${s.joining_closed ? _schP('hint-muted', SCH_STR.joiningClosed) : ''}
+    ${_schTookHtml(s)}${s.joining_closed ? _schP('hint-muted', SCH_STR.joiningClosed) : ''}
     ${s.choices.can_leave_after_turn ? _schP('hint-muted', SCH_STR.canLeave) : ''}
     <ol class="sch-turns">${s.turns.filter(t => t.current).map(t => _schTurnHtml(s, t)).join('')}</ol>`;
+}
+
+// A schedule that took effect without the last member's answer.
+function _schTookHtml(s) {
+  const c = s.current;
+  if (c.agreement_rule !== 'EVERYONE_ANSWERING' || !c.waiting_for.length) return '';
+  return c.waiting_for.includes(s.viewer.user_id) ? `<p class="sch-warn" role="note">${esc(SCH_STR.silentTookYou)}</p>`
+    : _schP('hint-muted', recFill(SCH_STR.silentTook, { list: _schNames(s, c.waiting_for) }));
+}
+
+// The one last member who has not agreed, and the notice about them. '' unless the
+// server sends it. Times are the server's; the device clock only picks the button,
+// and the server refuses a tap that comes too early.
+function _schSilentHtml(s) {
+  const p = s.proposal, q = p.silent;
+  if (!q) return '';
+  const me_ = s.viewer.user_id, n = q.notice, stop = p.kind === 'STOP', over = (iso) => Date.now() >= new Date(iso).getTime();
+  const vals = { name: _schName(s, q.user_id), when: recWhen(n ? n.opened_at : q.can_mark_from), until: n && recWhen(n.can_go_on_from), opener: n && _schName(s, n.opened_by) };
+  const line = (key, cls = '') => _schP(cls, recFill(SCH_STR[key], vals));
+  const btn = (action, key) => `<button type="button" class="btn btn-primary" data-sch-action="${action}" data-schedule="${esc(p.id)}" data-user="${esc(q.user_id)}">${esc(recFill(SCH_STR[key], vals))}</button>`;
+  const stays = stop ? '' : line('silentStays', 'hint-muted');
+  const box = (html) => `<div class="sch-warn sch-silent" role="note">${html}</div>`;
+  if (q.user_id === me_) {
+    if (n) return box(line('silentYou') + (stop ? '' : line('silentYouPlan')) + line('silentHereHint', 'hint-muted') + btn('here', 'silentHere'));
+    return line(q.enough_others ? 'silentYouLast' : 'silentYouFew', 'hint-muted');
+  }
+  if (!q.enough_others) return line('silentFew', 'hint-muted');
+  if (!n) {
+    return over(q.can_mark_from) ? box(line('silentCanMark') + line('silentMarkHint', 'hint-muted') + stays + btn('without', 'silentMark')) : line('silentLast', 'hint-muted');
+  }
+  const ready = over(n.can_go_on_from) && !n.waiting_for.length;
+  return box(line('silentNotice')
+    + _schP('', recFill(SCH_STR.silentAgreed, { ...vals, list: _schNames(s, n.agreed) }))
+    + (n.waiting_for.length ? _schP('', recFill(SCH_STR.silentWaiting, { list: _schNames(s, n.waiting_for) })) : '')
+    + (n.waiting_for.includes(me_) ? stays + btn('without', 'silentAgree') : ready ? line('silentReady') + btn('without', 'silentNow') : ''));
 }
 
 function _schProposalHtml(s) {
@@ -201,7 +262,8 @@ function _schProposalHtml(s) {
   if (!p) return '';
   const stop = p.kind === 'STOP', me_ = s.viewer.user_id;
   const canAgree = p.waiting_for.includes(me_);
-  const rule = p.agreement_rule === 'MAJORITY' ? recFill(SCH_STR.ruleMajority, { n: p.agreements_needed }) : SCH_STR.ruleEveryone;
+  const rule = p.agreement_rule === 'MAJORITY' ? recFill(SCH_STR.ruleMajority, { n: p.agreements_needed })
+    : p.agreement_rule === 'EVERYONE_ANSWERING' ? SCH_STR.ruleAnswering : SCH_STR.ruleEveryone;
   const turns = p.turns.map(t => `<li>${esc(_schName(s, t.receiver_id))}, ${esc(schDay(t.due_date))}</li>`).join('');
   return `<section class="form-box sch-proposal" data-sch-proposal="${esc(p.id)}" aria-labelledby="schProposalTitle">
     <h4 id="schProposalTitle">${esc(stop ? SCH_STR.stopTitle : SCH_STR.proposalTitle)}</h4>
@@ -210,6 +272,7 @@ function _schProposalHtml(s) {
     ${_schP('hint-muted', rule)}
     ${p.agreed.length ? _schP('', recFill(SCH_STR.agreed, { list: _schNames(s, p.agreed) })) : ''}
     ${p.waiting_for.length ? _schP('sch-waiting', recFill(SCH_STR.waiting, { list: _schNames(s, p.waiting_for) })) : ''}
+    ${_schSilentHtml(s)}
     ${canAgree ? `${_schP('hint-muted', SCH_STR.agreeHint)}
       <button type="button" class="btn btn-primary" data-sch-action="agree" data-schedule="${esc(p.id)}">${esc(stop ? SCH_STR.agreeStop : SCH_STR.agree)}</button>` : ''}
     ${p.agreed.includes(me_) ? _schP('hint-muted', SCH_STR.youAgreed) : ''}
@@ -362,12 +425,16 @@ async function schOnClick(ev) {
   const kind = el.dataset.schAction;
   if (kind === 'up' || kind === 'down') { _schMove(el.closest('li'), kind === 'up'); return; }
   if (kind === 'report') { _schStartReport(el.dataset.turn); return; }
-  const errSel = kind === 'agree' ? '#schAgreeErr' : '#schFormErr';
+  const errSel = kind === 'stop' ? '#schFormErr' : '#schAgreeErr';
   const errEl = document.querySelector(errSel);
   if (errEl) errEl.hidden = true;
   if (kind === 'agree') {
     const id = el.dataset.schedule;
     await _recWrite(`agree:${id}`, 'POST', _schPath(`/${encodeURIComponent(id)}/agree`), null, errSel, SCH_STR.saidYes);
+  } else if (kind === 'without' || kind === 'here') {
+    const enc = encodeURIComponent, id = el.dataset.schedule, user = el.dataset.user;
+    if (kind === 'without') await _recWrite(`without:${id}:${user}`, 'POST', _schPath(`/${enc(id)}/without/${enc(user)}`), null, errSel, SCH_STR.silentSaved);
+    else await _recWrite(`here:${id}`, 'POST', _schPath(`/${enc(id)}/here`), null, errSel, SCH_STR.silentHereSaved);
   } else if (kind === 'stop') {
     await _recWrite(`schedule-stop:${_recGroupId}:${_recSchedule.current.id}`, 'POST', _schPath(), { kind: 'STOP' }, errSel, SCH_STR.sent);
   }

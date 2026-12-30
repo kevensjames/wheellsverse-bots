@@ -81,6 +81,11 @@ const REC_STR = {
     schedule_changed: 'There is a newer schedule. The page now shows it; read it first.',
     members_changed: 'The members changed since this was proposed. The organizer has to propose a new schedule.',
     circle_closed: 'This circle is closed.',
+    silent_rule_unavailable: 'This proposal counts only when every member agreed.',
+    not_about_yourself: 'The other members decide this.',
+    not_the_last_one: 'This works only while one last member has not agreed. The page now shows the latest; check it again.',
+    too_few_to_go_on: 'At least three members have to agree to go on without someone.',
+    too_early: 'This member still has time to answer.',
   },
   genericError: 'Something went wrong. Nothing was saved. Please try again.',
 };
@@ -313,7 +318,7 @@ function recPickCircle(id) { _recGroupId = id; recRefresh().catch(e => { if (!_a
 // request key stays with the same write until it succeeds, so a retry after a
 // lost answer replays the saved record instead of adding a second one.
 // body null: the request carries nothing (the server repeats it safely by itself).
-const REC_STALE = ['record_version_changed', 'turn_required', 'turn_not_available', 'schedule_changed', 'members_changed'];   // reload, then say why
+const REC_STALE = ['record_version_changed', 'turn_required', 'turn_not_available', 'schedule_changed', 'members_changed', 'not_the_last_one'];   // reload, then say why
 async function _recWrite(sig, method, path, body, errSel, okMsg) {
   if (!SolGuard.acquire('rec:' + sig)) return false;
   try {
