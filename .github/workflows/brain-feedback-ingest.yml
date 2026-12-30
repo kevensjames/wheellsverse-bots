@@ -77,6 +77,9 @@ jobs:
           # Ephemeral runner-local ledger. Real deployments override
           # this via repository secrets / variables.
           BRAIN_OUTCOME_LEDGER: .ci/repair_outcomes.jsonl
+          # Running a script by path puts only scripts/feedback/ on
+          # sys.path, so `import infra...` fails without the repo root.
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           python scripts/feedback/ingest_github_events.py .ci/event.json \
             --event-type "$BRAIN_EVENT_TYPE" \
