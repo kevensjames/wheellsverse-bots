@@ -16,7 +16,8 @@
 // The server is the authority: buttons shown here are UX only.
 //
 // Turns and due dates (pages/schedule.js) join this page only while
-// SOL_FEATURES.record_schedules is on; `schedule` is null otherwise.
+// SOL_FEATURES.record_schedules is on; `schedule` is null otherwise. Leaving the
+// circle (pages/leave.js) joins it only while SOL_FEATURES.record_leave is on.
 //
 // Strings: English only. Kreyol and French versions need review by a fluent
 // speaker before they are published; none are shipped here.
@@ -260,7 +261,8 @@ function _recReportHtml(book, schedule) {
 
 // The whole page body for one circle's book (HTML string; every value escaped).
 // schedule: the circle's turns and due dates, or null while they are not shown.
-function recRenderBook(book, schedule) {
+// canLeave: show the members and the way out (pages/leave.js).
+function recRenderBook(book, schedule, canLeave) {
   const receiverConfirms = !!(schedule && schedule.current && schedule.choices.receiver_can_confirm);
   const role = book.viewer && book.viewer.role;
   const entries = book.entries || [];
@@ -271,7 +273,7 @@ function recRenderBook(book, schedule) {
   ${_recReportHtml(book, schedule)}
   <section class="rec-entries" aria-label="Records">
     ${entries.length ? entries.map(e => _recEntryHtml(e, book, schedule)).join('') : `<p class="hint-muted rec-empty">${esc(REC_STR.empty)}</p>`}
-  </section>`;
+  </section>${canLeave ? lvSectionHtml(book, schedule) : ''}`;
 }
 
 // ── Browser glue ──────────────────────────────────────────────────────────────
@@ -290,7 +292,7 @@ async function loadRecords() {
   if (!featureOn('record_only')) return;   // hard gate — dark unless SOL_FEATURES.record_only
   const box = _recBody();
   if (!box) return;
-  if (!box._recWired) { box.addEventListener('click', recOnClick); box.addEventListener('click', schOnClick); box._recWired = true; }
+  if (!box._recWired) { box.addEventListener('click', recOnClick); box.addEventListener('click', schOnClick); if (featureOn('record_leave')) box.addEventListener('click', lvOnClick); box._recWired = true; }
   box.innerHTML = '<div class="spinner"></div>';
   try {
     const groups = await api('/groups');
@@ -308,7 +310,7 @@ async function recRefresh() {
   const box = _recBody();
   [_recBook, _recSchedule] = await Promise.all([api(_recPath('')), schLoad(_recGroupId)]);
   const open = new Set([...box.querySelectorAll('details[data-rec-history][open]')].map(d => d.closest('[data-rec-entry]')?.dataset.recEntry));
-  box.innerHTML = _recPickerHtml() + recRenderBook(_recBook, _recSchedule);
+  box.innerHTML = _recPickerHtml() + recRenderBook(_recBook, _recSchedule, featureOn('record_leave'));
   box.querySelectorAll('[data-rec-entry]').forEach(el => { if (open.has(el.dataset.recEntry)) el.querySelector('details')?.setAttribute('open', ''); });
 }
 

@@ -13,6 +13,7 @@
 //   node tests/sol-frontend/harness.mjs --records  (boot-test-records.html)
 //   node tests/sol-frontend/harness.mjs --schedules  (boot-test-schedule.html)
 //   add --silent for the silent member rule and a fourth persona (Ben)
+//   add --leave to either to switch SOL_FEATURES.record_leave on as well
 //
 // Records mode (generateHarness({ records: true }), file boot-test-records.html,
 // also git-ignored): record-only circles, owner decisions 2026-11-30. It switches
@@ -158,6 +159,10 @@ function _mockResolve(rawUrl, opts) {
     if (window.__fxSchedule) return window.__fxSchedule(method, path, opts && opts.body);
     return { __mock: true, status: 404, body: { detail: 'Not Found' } };
   }
+  if (window.__fxLeave && method === 'POST' && /^\\/groups\\/[^/]+\\/leave$/.test(path)) {
+    const left = window.__fxLeave(path);
+    if (left) return left;   // null: not the record-only circle
+  }
   if (window.__fxUser && path === '/auth/me') return window.__fxUser();
   if (window.__fxGroups && path === '/groups' && method === 'GET') return window.__fxGroups(/status=FORMING/.test(query) ? SEED.groupsForming : SEED.groupsActive);
   if (method !== 'GET') {
@@ -230,7 +235,9 @@ function fixtureRecords(cfg) {
   const fail = (status, error, message) => reply(status, { detail: { error, message } });
   const unavailable = () => fail(404, 'record_unavailable', 'Record unavailable.');
   const invalid = (msg) => reply(422, { detail: [{ loc: ['body'], msg }] });
-  const role = (s, uid) => (uid === ORG ? 'ORGANIZER' : uid === s.co ? 'CO_ORGANIZER' : 'MEMBER');
+  // s.gone lists members who left; nobody comes back.
+  const isIn = (s, uid) => MEMBERS.includes(uid) && !(s.gone || []).includes(uid);
+  const role = (s, uid) => (uid === ORG ? 'ORGANIZER' : uid === s.co && isIn(s, uid) ? 'CO_ORGANIZER' : isIn(s, uid) ? 'MEMBER' : 'FORMER_MEMBER');
   const firstName = (uid) => { const p = Object.values(P).find(x => x.id === uid); return p ? p.full_name.split(' ')[0] : 'Member'; };
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'fx-' + Math.random().toString(16).slice(2));
   const now = (s) => { const t = Math.max(Date.now(), s.last + 1); s.last = t; return new Date(t).toISOString(); };
@@ -246,7 +253,7 @@ function fixtureRecords(cfg) {
     const state = reviews(h, latest.id, 'DISPUTE').length ? 'DISPUTED' : reviews(h, latest.id, 'CONFIRMATION').length ? 'CONFIRMED' : 'SELF_REPORTED';
     return { root_id: root, payer: latest.subject_id, amount_cents: latest.amount_cents, state };
   }
-  window.__fxShared = { load: () => load() || fresh(), save, actor, reply, fail, invalid, unavailable, role, firstName, newId, okKey, stateOf, MEMBERS, G, ORG, silentRule: !!cfg.silent };
+  window.__fxShared = { load: () => load() || fresh(), save, actor, reply, fail, invalid, unavailable, role, firstName, newId, okKey, stateOf, isIn, MEMBERS, G, ORG, silentRule: !!cfg.silent };
 
   function book(s, who) {
     const roots = [];
@@ -257,8 +264,8 @@ function fixtureRecords(cfg) {
     }).reverse();
     return {
       group_id: G, group_name: cfg.circleName, record_only: true, notice: NOTICE,
-      organizer_id: ORG, co_organizer_id: s.co, viewer: { user_id: who, role: role(s, who) },
-      people: MEMBERS.map(uid => ({ user_id: uid, display_name: firstName(uid), role: role(s, uid) })),
+      organizer_id: ORG, co_organizer_id: s.co && isIn(s, s.co) ? s.co : null, viewer: { user_id: who, role: role(s, who) },
+      people: MEMBERS.filter(uid => isIn(s, uid) || uid === ORG || s.events.some(e => e.actor_id === uid || e.subject_id === uid)).map(uid => ({ user_id: uid, display_name: firstName(uid), role: role(s, uid) })),
       entries,
     };
   }
@@ -275,15 +282,26 @@ function fixtureRecords(cfg) {
     return { id: p.id, email: p.email, full_name: p.full_name, kyc_status: 'VERIFIED', account_status: 'ACTIVE', is_admin: false };
   };
   window.__fxGroups = (list) => [{
-    id: G, name: cfg.circleName, status: 'FORMING', record_only: true, is_member: true, is_private: true,
+    id: G, name: cfg.circleName, status: 'FORMING', record_only: true, is_member: isIn(load() || fresh(), actor()), is_private: true,
     contribution_cents: 5000, fee_bps: 0, member_count: MEMBERS.length, max_members: 10, current_cycle_number: 0,
     payout_day_of_month: 1, created_by: ORG,
   }].concat(list || []);
+
+  // POST /groups/{id}/leave: 204, final, and plain-text refusals as the API gives them.
+  window.__fxLeave = (path) => {
+    if (path !== '/groups/' + G + '/leave') return null;
+    const s = load() || fresh(), who = actor();
+    if (!isIn(s, who)) return reply(409, { detail: 'Member ' + who + ' already has status LEFT' });
+    (s.gone = s.gone || []).push(who);
+    save(s);
+    return reply(204, null);
+  };
 
   window.__fxRecords = (method, path, rawBody) => {
     const m = path.match(/^\/groups\/([^/]+)\/records(\/.*)?$/);
     if (!m || m[1] !== G) return unavailable();
     const s = load() || fresh(), who = actor(), rest = m[2] || '';
+    if (!isIn(s, who)) return unavailable();
     let body = {};
     if (rawBody) { try { body = JSON.parse(rawBody); } catch (e) { return invalid('Invalid JSON'); } }
     if (method === 'GET' && rest === '') return reply(200, book(s, who));
@@ -294,7 +312,7 @@ function fixtureRecords(cfg) {
         if (s.co) s.roleAudits.push({ action: 'CO_ORGANIZER_CLEARED', subject_id: s.co, at: now(s) });
         s.co = null; save(s); return reply(200, { co_organizer_id: null });
       }
-      if (!body.user_id || body.user_id === ORG || !MEMBERS.includes(body.user_id)) {
+      if (!body.user_id || body.user_id === ORG || !isIn(s, body.user_id)) {
         return fail(422, 'co_organizer_must_be_another_member', 'The co-organizer must be another member of this circle.');
       }
       if (s.co !== body.user_id) { s.co = body.user_id; s.roleAudits.push({ action: 'CO_ORGANIZER_SET', subject_id: s.co, at: now(s) }); save(s); }
@@ -305,7 +323,7 @@ function fixtureRecords(cfg) {
       if (!okKey(body.request_key)) return invalid('request_key must be 1-64 of A-Z a-z 0-9 _ -');
       const subject = body.subject_id || who;
       if (!isOrg && subject !== who) return fail(403, 'own_record_only', 'You can only record your own payment.');
-      if (!MEMBERS.includes(subject)) return unavailable();
+      if (!isIn(s, subject)) return unavailable();
       const turn = body.turn_id;
       const fp = JSON.stringify(['REPORT', subject, body.amount_cents].concat(turn ? [turn] : []));
       const old = s.keys[who + '|' + body.request_key];
@@ -352,15 +370,14 @@ function fixtureRecords(cfg) {
 }
 
 // Turns and due dates: mirrors the Sol API's app/services/record_schedule.py and
-// app/utils/turn_rules.py on the same in-memory state. s.gone lists members who
-// left (the app has no leave button; tests set it).
+// app/utils/turn_rules.py on the same in-memory state.
 function fixtureSchedule() {
   const X = window.__fxShared, DAY = 864e5;
   const NOTICE = 'This is a plan the members agree to. Members pay each other outside MYSOL. MYSOL never collects, holds or sends money, and it cannot make anyone pay.';
   const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
   const today = () => iso(Date.now() - DAY / 2);   // a date is over only when it ended everywhere
   const versions = (s) => s.versions || (s.versions = []);
-  const members = (s) => X.MEMBERS.filter(m => !(s.gone || []).includes(m));
+  const members = (s) => X.MEMBERS.filter(m => X.isIn(s, m));
   const current = (s) => { const a = versions(s).filter(v => v.in_effect_at).slice(-1)[0]; return a && a.kind === 'SCHEDULE' ? a : null; };
   const sinceStop = (s) => versions(s).filter(v => v.in_effect_at).reduce((out, v) => (v.kind === 'STOP' ? [] : out.concat(v)), []);
   const paid = (s, turn) => Object.keys(s.links || {}).filter(root => s.links[root] === turn).map(root => X.stateOf(s, root));
@@ -449,7 +466,7 @@ function fixtureSchedule() {
       return { user_id: uid, turn_number: own ? own.n : null, when: own ? own.when : 'NO_TURN' };
     });
     const next = now && now.turns.find(t => t.due_date >= today());
-    const role = (uid) => (members(s).includes(uid) || uid === X.ORG ? X.role(s, uid) : 'FORMER_MEMBER');
+    const role = (uid) => X.role(s, uid);
     return {
       group_id: X.G, group_name: 'Synthetic records circle', notice: NOTICE, viewer: { user_id: who, role: role(who) },
       people: X.MEMBERS.filter(m => members(s).includes(m) || versions(s).some(v => v.members.includes(m))).map(uid => ({ user_id: uid, display_name: X.firstName(uid), role: role(uid) })),
@@ -600,7 +617,7 @@ ${schedules ? `(${fixtureSchedule.toString()})();\n` : ''}(${fixturePersonaBar.t
 // Write boot-test.html (or, with { records: true }, boot-test-records.html, or with
 // { schedules: true }, boot-test-schedule.html) from the current app.html + mock.
 // Returns the file path.
-export function generateHarness({ records = false, schedules = false, silent = false } = {}) {
+export function generateHarness({ records = false, schedules = false, silent = false, leave = false } = {}) {
   schedules = schedules || silent;
   records = records || schedules;
   const appHtml = readFileSync(join(SOL, 'app.html'), 'utf8');
@@ -614,7 +631,7 @@ export function generateHarness({ records = false, schedules = false, silent = f
     // Fixture only: switch the record-only page on once features.js has defined SOL_FEATURES.
     const featTag = '<script src="/sol/app/core/features.js"></script>';
     if (!out.includes(featTag)) throw new Error('features.js script tag not found in app.html');
-    out = out.replace(featTag, featTag + '\n<script data-fixture="records-flag">window.SOL_FEATURES = window.SOL_FEATURES || {}; window.SOL_FEATURES.record_only = true;' + (schedules ? ' window.SOL_FEATURES.record_schedules = true;' : '') + '</script>');
+    out = out.replace(featTag, featTag + '\n<script data-fixture="records-flag">window.SOL_FEATURES = window.SOL_FEATURES || {}; window.SOL_FEATURES.record_only = true;' + (schedules ? ' window.SOL_FEATURES.record_schedules = true;' : '') + (leave ? ' window.SOL_FEATURES.record_leave = true;' : '') + '</script>');
   }
   // Cache-bust every /sol/app asset so a static server with no cache headers
   // can't serve a stale module across edits.
@@ -625,8 +642,8 @@ export function generateHarness({ records = false, schedules = false, silent = f
   return path;
 }
 
-// Allow running directly: node harness.mjs [--records | --schedules | --silent]
+// Allow running directly: node harness.mjs [--records | --schedules | --silent] [--leave]
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const p = generateHarness({ records: process.argv.includes('--records'), schedules: process.argv.includes('--schedules'), silent: process.argv.includes('--silent') });
+  const p = generateHarness({ records: process.argv.includes('--records'), schedules: process.argv.includes('--schedules'), silent: process.argv.includes('--silent'), leave: process.argv.includes('--leave') });
   console.log('wrote', p);
 }
