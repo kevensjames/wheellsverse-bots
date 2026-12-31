@@ -11,7 +11,7 @@ import { generateHarness, SCHEDULE_HARNESS_URL_PATH } from './harness.mjs';
 const FRONTEND = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const SHOTS = process.env.WALK_SHOTS_DIR || '';
-let failures = 0, passed = 0;
+let failures = 0, passed = 0, lastPage = null;
 const T = (name, cond, extra = '') => {
   if (cond) { passed++; console.log('  ✓', name); } else { failures++; console.log('  ✗ FAIL:', name, extra); }
 };
@@ -62,6 +62,7 @@ async function main() {
     });
     const page = await ctx.newPage();
     page.setDefaultTimeout(6000);
+    lastPage = page;
     page.on('pageerror', e => pageErrors.push(String(e && e.stack || e)));
     await page.goto(URL_);
     await page.evaluate(() => sessionStorage.clear());
@@ -149,7 +150,7 @@ async function main() {
     await w.press('co_organizer', 'agree');
     // Ana records a payment for a turn that isn't hers.
     await w.as('member');
-    await page.locator('.sch-turn', { hasNotText: 'Ana' }).first().locator('[data-sch-action="report"]').click();
+    await page.locator('.sch-turn').filter({ has: page.locator('.sch-turn__who', { hasNotText: 'Ana' }) }).first().locator('[data-sch-action="report"]').click();
     await page.click('#recReportBtn');
     await page.locator('.rec-entry').waitFor();
 
@@ -249,4 +250,8 @@ async function main() {
   process.exit(failures ? 1 : 0);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(async e => {
+  console.error('✗ FAIL: stopped:', String(e && e.stack || e));
+  if (lastPage) console.log('✗ page then:', (await lastPage.locator('#recordsBody').innerText().catch(() => '?')).replace(/\s+/g, ' '));
+  process.exit(1);
+});

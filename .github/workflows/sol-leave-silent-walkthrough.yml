@@ -1,5 +1,4 @@
-# Temporary: runs the leave and silent member walk-through (and the turns and records
-# pages', which share its code) on GitHub's runners. Mock backend and made-up data only,
+# Temporary: runs the leave and silent member walk-through on GitHub's runners. Mock backend and made-up data only,
 # no secrets. Never merge this branch.
 name: SOL leave and silent member walk-through (test branch only)
 on:
@@ -17,8 +16,6 @@ jobs:
       matrix:
         include:
           - {name: "leave and silent member", script: leave-silent-journey.mjs, shots: leave-silent-screenshots}
-          - {name: "turns page", script: schedule-journey.mjs, shots: schedule-screenshots}
-          - {name: "records page", script: records-journey.mjs, shots: records-screenshots}
     steps:
       - uses: actions/checkout@v4
         with:
