@@ -192,6 +192,7 @@ async function main() {
       const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { ok: r.top >= 0 && r.bottom <= innerHeight && (h === e || e.contains(h)), at: `top ${Math.round(r.top)} bottom ${Math.round(r.bottom)} of ${innerHeight}, scrolled ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}, there: ${h && (h.id || h.className || h.tagName)}` };
     });
+    await page.evaluate(() => { document.getElementById('fxPersonaBar').style.visibility = ''; });
     T(`${label}: that message is on the screen, not hidden above it`, seen.ok, seen.at);
     await w.shot('left', '#lvDone');
 

@@ -16,6 +16,8 @@ jobs:
       matrix:
         include:
           - {name: "leave and silent member", script: leave-silent-journey.mjs, shots: leave-silent-screenshots}
+          - {name: "turns page", script: schedule-journey.mjs, shots: schedule-screenshots}
+          - {name: "records page", script: records-journey.mjs, shots: records-screenshots}
     steps:
       - uses: actions/checkout@v4
         with:
