@@ -8364,6 +8364,8 @@ async def affiliate_redirect(partner: str, request: Request, background_tasks: B
     nothing. A Stripe Payment Link gets client_reference_id=<click id> for a
     click within the limit (the one that is stored). Never cached: each click
     is its own."""
+    if request.method == "HEAD":   # newer FastAPI versions send HEAD to GET routes; a link checker is not a click
+        raise HTTPException(405, "Method Not Allowed", headers={"Allow": "GET"})
     from core import click_tracker
     from core.board.util import client_ip
     from fastapi.responses import RedirectResponse

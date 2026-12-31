@@ -15,7 +15,8 @@ WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt && \
+    pip uninstall -y orjson
 
 COPY . .
 
@@ -29,6 +30,8 @@ ARG GIT_SHA=unknown
 RUN echo "${GIT_SHA}" > /app/GIT_SHA && date -u +%Y-%m-%dT%H:%M:%SZ > /app/BUILD_TIME
 
 RUN python -c "from core.api import app; print('[BUILD CHECK] core.api imports OK')"
+# orjson has unfixed critical flaws; /app/orjson.py stands in for it. Stop the build if the real one is back.
+RUN python -c "import orjson, chromadb, discord, duckduckgo_search; assert orjson.__file__ == '/app/orjson.py', orjson.__file__; print('[BUILD CHECK] orjson stand-in OK')"
 
 RUN mkdir -p outputs/content outputs/reports outputs/published \
     data memory logs projects /var/data
