@@ -188,6 +188,7 @@ async function main() {
     T(`${label}: the page says Ana left, and the focus goes there`, /^You left Synthetic records circle\./.test(await w.text('#lvDone')) && await page.evaluate(() => document.activeElement?.id) === 'lvDone');
     T(`${label}: the circle's records are closed to Ana now`, !await w.has('.sch') && !await w.has('.rec-entry') && /You are not in a record-only circle yet\./.test(await w.text()));
     const seen = await page.locator('#lvDone').evaluate(e => {
+      document.getElementById('fxPersonaBar').style.visibility = 'hidden';   // the test's own bar; the app has nothing fixed there
       const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { ok: r.top >= 0 && r.bottom <= innerHeight && (h === e || e.contains(h)), at: `top ${Math.round(r.top)} bottom ${Math.round(r.bottom)} of ${innerHeight}, scrolled ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}, there: ${h && (h.id || h.className || h.tagName)}` };
     });
