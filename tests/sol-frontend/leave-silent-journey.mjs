@@ -28,7 +28,7 @@ const contrast = (sel) => {
     for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none') gradient = true; const c = parse(s.backgroundColor); if (c.a > 0) layers.push(c); if (c.a === 1) break; }
     const bg = layers.reverse().reduce((under, c) => over(c, under), { r: 255, g: 255, b: 255, a: 1 });
     const fg = over(parse(getComputedStyle(el).color), bg), [x, y] = [lum(fg), lum(bg)].sort((a, b) => b - a);
-    out.push({ ratio: Math.round((x + .05) / (y + .05) * 100) / 100, gradient, text: el.textContent.trim().slice(0, 50) });
+    out.push({ ratio: Math.round((x + .05) / (y + .05) * 100) / 100, gradient, how: getComputedStyle(el).color + ' on ' + getComputedStyle(el).backgroundColor, text: el.textContent.trim().slice(0, 50) });
   }
   return out.sort((a, b) => a.ratio - b.ratio)[0] || null;
 };
@@ -122,7 +122,7 @@ async function main() {
       T(`${label}: ${what}: the box fits the screen`, m.inside);
       T(`${label}: ${what}: every button is 44px tall, whole and uncovered`, m.bad.length === 0, m.bad.join('; '));
       const c = await page.evaluate(contrast, sel);
-      T(`${label}: ${what}: text contrast is at least 4.5 (lowest ${c && c.ratio}${c && c.gradient ? ', over a gradient' : ''})`, !!c && c.ratio >= 4.5, c && c.text);
+      T(`${label}: ${what}: text contrast is at least 4.5 (lowest ${c && c.ratio}${c && c.gradient ? ', over a gradient' : ''})`, !!c && c.ratio >= 4.5, c && c.text + ' ' + c.how);
     };
     return { ctx, page, as, press, daysPass, propose, shot, has, text, looks };
   }
@@ -187,8 +187,11 @@ async function main() {
     T(`${label}: a double tap sends one request`, await page.evaluate(() => window.__leaves) === 1);
     T(`${label}: the page says Ana left, and the focus goes there`, /^You left Synthetic records circle\./.test(await w.text('#lvDone')) && await page.evaluate(() => document.activeElement?.id) === 'lvDone');
     T(`${label}: the circle's records are closed to Ana now`, !await w.has('.sch') && !await w.has('.rec-entry') && /You are not in a record-only circle yet\./.test(await w.text()));
-    const seen = await page.locator('#lvDone').evaluate(e => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && (h === e || e.contains(h)); });
-    T(`${label}: that message is on the screen, not hidden above it`, seen);
+    const seen = await page.locator('#lvDone').evaluate(e => {
+      const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { ok: r.top >= 0 && r.bottom <= innerHeight && (h === e || e.contains(h)), at: `top ${Math.round(r.top)} bottom ${Math.round(r.bottom)} of ${innerHeight}, scrolled ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}, there: ${h && (h.id || h.className || h.tagName)}` };
+    });
+    T(`${label}: that message is on the screen, not hidden above it`, seen.ok, seen.at);
     await w.shot('left', '#lvDone');
 
     await w.as('co_organizer');
