@@ -8,6 +8,7 @@ window.SOL_FEATURES = {
   catalog: false,   // Phase 3 — Circle Catalog browse (mock-backed; backend is a separate repo)
   record_only: false,   // Record-only circles: members pay outside MYSOL, MYSOL keeps records (pages/records.js)
   record_schedules: false,   // Turns and due dates on the Records page (pages/schedule.js); needs record_only too
+  record_leave: false,   // Leaving a record-only circle, on the Records page (pages/leave.js); needs record_only too
 };
 
 // MySol's one price, $14 a month. A checkout may only start when the API quotes
