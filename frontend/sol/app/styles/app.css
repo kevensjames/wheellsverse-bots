@@ -732,5 +732,7 @@ td{padding:.75rem 1rem;border-top:1px solid var(--line)}
 .rec-leave{margin:1rem 0;max-width:640px}
 .rec-leave .btn{min-height:44px}
 .rec-leave .btn[hidden]{display:none}   /* .btn sets its own display */
+.rec-leave .btn-danger{background:#c0392b;border-color:#a5281b}   /* the dark theme's red is too light under white text */
+.rec-leave .btn-danger:hover{background:#a5281b}
 .rec-leave ul{margin:.25rem 0 .75rem 1.25rem;padding:0}
 .rec-leave__facts{font-weight:600;margin:.75rem 0 .25rem}
