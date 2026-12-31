@@ -1075,7 +1075,7 @@ function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
 
 function badge(s) {
   const map = {ACTIVE:'badge-green',VERIFIED:'badge-green',SUCCESS:'badge-green',
-    FORMING:'badge-yellow',PENDING:'badge-yellow',SUBMITTED:'badge-yellow',COLLECTING:'badge-cyan',
+    FORMING:'badge-yellow',PENDING:'badge-yellow',SUBMITTED:'badge-yellow',MANUAL_REVIEW:'badge-yellow',COLLECTING:'badge-cyan',
     SETTLING:'badge-purple',COMPLETED:'badge-gray',
     FAILED:'badge-red',DELINQUENT:'badge-red',SUSPENDED:'badge-red',CLOSED:'badge-gray'};
   return `<span class="badge ${map[s]||'badge-gray'}">${esc(s)}</span>`;
@@ -1098,7 +1098,7 @@ async function loadOverview() {
 
     const activeUsers = allUsers.filter(u=>u.account_status==='ACTIVE').length;
     const delinquent = allUsers.filter(u=>u.account_status==='DELINQUENT').length;
-    const pendingKyc = allUsers.filter(u=>['PENDING','SUBMITTED'].includes(u.kyc_status)).length;
+    const pendingKyc = allUsers.filter(u=>['PENDING','SUBMITTED','MANUAL_REVIEW'].includes(u.kyc_status)).length;
     const formingGroups = allGroups.filter(g=>g.status==='FORMING').length;
     const activeGroups = allGroups.filter(g=>g.status==='ACTIVE').length;
     const privateGroups = allGroups.filter(g=>g.is_private).length;
@@ -1544,12 +1544,12 @@ function showCycleMsg(msg, ok=true) {
 }
 
 // ── KYC ───────────────────────────────────────────────────────────────────────
-// The real enum values are PENDING, SUBMITTED, VERIFIED, REJECTED. Admin
+// The real enum values are PENDING, SUBMITTED, MANUAL_REVIEW, VERIFIED, REJECTED. Admin
 // needs visibility into the first two (never-submitted + awaiting provider)
-// plus REJECTED so they can reverse a mistake.
+// plus MANUAL_REVIEW (a person has to decide) and REJECTED so they can reverse a mistake.
 function renderKYC() {
   const actionable = allUsers.filter(u =>
-    ['PENDING', 'SUBMITTED', 'REJECTED'].includes(u.kyc_status)
+    ['PENDING', 'SUBMITTED', 'MANUAL_REVIEW', 'REJECTED'].includes(u.kyc_status)
   );
   const rows = actionable.map(u => `<tr>
     <td>${esc(u.email)}</td>

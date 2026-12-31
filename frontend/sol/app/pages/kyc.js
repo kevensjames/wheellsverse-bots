@@ -4,17 +4,20 @@
 
 // ═══ Verify ID / KYC — high-trust identity-verification center ════════════════
 // Canonical KYC-state model. The backend KYCStatus enum is exactly
-// PENDING | SUBMITTED | VERIFIED | REJECTED (app/models/user.py); the ONLY field
+// PENDING | SUBMITTED | MANUAL_REVIEW | VERIFIED | REJECTED (app/models/user.py); the ONLY field
 // /kyc/submit accepts that affects verification is date_of_birth (address is
 // declared but never sent to the provider, and legal name comes from the account
 // — so we collect ONLY date of birth and never simulate document/selfie/SSN steps
 // the backend doesn't support). SUBMITTED is NEVER shown as VERIFIED, and a
 // successful POST is never treated as final verification — status is read from
-// the backend response only. Unrecognized/missing → UNKNOWN ("Status unavailable"),
+// the backend response only. The check itself happens on the provider's page: when the
+// answer to /kyc/submit has a verification_url we link to it, and submitting again
+// gets a fresh link to the same check. Unrecognized/missing → UNKNOWN ("Status unavailable"),
 // never defaulted to PENDING.
 const KYC_STATE = {
   PENDING:   { key:'PENDING',   title:'Verification required', chip:'pending',  chipLabel:'Verification required', lead:'Confirm your date of birth to verify your identity.' },
-  SUBMITTED: { key:'SUBMITTED', title:'Under review',          chip:'active',   chipLabel:'Under review',          lead:'Your information was submitted and is being reviewed.' },
+  SUBMITTED: { key:'SUBMITTED', title:'Check in progress',     chip:'active',   chipLabel:'In progress',           lead:"Your ID check is started. If you didn't finish it, you can continue." },
+  MANUAL_REVIEW: { key:'MANUAL_REVIEW', title:'Under review',  chip:'active',   chipLabel:'Under review',          lead:'Your ID check needs a closer look by a person.' },
   VERIFIED:  { key:'VERIFIED',  title:'Identity verified',     chip:'verified', chipLabel:'Verified',              lead:'Your identity has been verified.' },
   REJECTED:  { key:'REJECTED',  title:'Action required',       chip:'warning',  chipLabel:'Action required',       lead:"We couldn't verify your identity with the details provided." },
   UNKNOWN:   { key:'UNKNOWN',   title:'Status unavailable',    chip:'pending',  chipLabel:'Status unavailable',    lead:"We can't load your verification status right now." },
@@ -23,6 +26,7 @@ function normalizeKycState(raw) {
   const k = String(raw || '').toUpperCase();
   if (k === 'VERIFIED' || k === 'APPROVED') return KYC_STATE.VERIFIED;
   if (k === 'SUBMITTED') return KYC_STATE.SUBMITTED;
+  if (k === 'MANUAL_REVIEW') return KYC_STATE.MANUAL_REVIEW;
   if (k === 'REJECTED' || k === 'DECLINED') return KYC_STATE.REJECTED;
   if (k === 'PENDING') return KYC_STATE.PENDING;
   return KYC_STATE.UNKNOWN;   // missing/unrecognized — never assume PENDING
@@ -47,11 +51,12 @@ async function loadKYC(userInitiated) {
   }
 }
 
-function renderKyc(st) {
+// panel: replaces the state's own panel right after a submit (the link, or "nothing left to do").
+function renderKyc(st, panel) {
   return `<div class="kyc-grid">
     <div class="kyc-main">
       ${kycHero(st)}
-      ${kycStatePanel(st)}
+      ${panel || kycStatePanel(st)}
     </div>
     <aside class="kyc-side">
       ${kycWhyPanel()}
@@ -65,7 +70,7 @@ function kycHero(st) {
   let actions = '';
   if (st.key === 'PENDING')       actions = `<button type="button" class="btn btn-primary" onclick="kycFocusForm()">Start verification</button>`;
   else if (st.key === 'REJECTED') actions = `<button type="button" class="btn btn-primary" onclick="kycFocusForm()">Try again</button><button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>`;
-  else if (st.key === 'SUBMITTED')actions = `<button type="button" class="btn btn-ghost" onclick="loadKYC(true)">Refresh status</button><button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>`;
+  else if (st.key === 'SUBMITTED' || st.key === 'MANUAL_REVIEW') actions = `<button type="button" class="btn btn-ghost" onclick="loadKYC(true)">Refresh status</button><button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>`;
   else if (st.key === 'UNKNOWN')  actions = `<button type="button" class="btn btn-primary" onclick="loadKYC(true)">Retry</button>`;
   return `<section class="kyc-hero kyc-hero--${st.chip}" aria-labelledby="kycHeroTitle">
     <div class="kyc-hero__icon" aria-hidden="true"><svg class="ic"><use href="#ic-verify"/></svg></div>
@@ -80,7 +85,8 @@ function kycHero(st) {
 
 function kycStatePanel(st) {
   if (st.key === 'VERIFIED')  return kycVerifiedPanel();
-  if (st.key === 'SUBMITTED') return kycReviewPanel();
+  if (st.key === 'SUBMITTED') return kycContinuePanel();
+  if (st.key === 'MANUAL_REVIEW') return kycReviewPanel();
   if (st.key === 'REJECTED')  return kycFormPanel(true);
   if (st.key === 'PENDING')   return kycFormPanel(false);
   return kycUnknownPanel();
@@ -106,18 +112,45 @@ function kycFormPanel(rejected) {
   </section>`;
 }
 
+function kycContinuePanel() {
+  return `<section class="kyc-panel" aria-labelledby="kycContinueTitle">
+    <h3 id="kycContinueTitle">Finish your ID check</h3>
+    <p>If you closed the check before the end, continue where you left off. If you finished it, there is nothing more to do: your status changes here once there is a decision.</p>
+    <p class="kyc-errsum err" id="kycErr" tabindex="-1" role="alert" style="display:none"></p>
+    <div class="kyc-panel__actions">
+      <button type="button" class="btn btn-primary" id="kBtn" onclick="continueKyc()">Continue my ID check</button>
+    </div>
+  </section>`;
+}
+
+// The member taps this link themselves: a window opened after a request is blocked by
+// browsers. A new tab keeps this page, so the status can refresh when they come back.
+function kycLinkPanel(url) {
+  return `<section class="kyc-panel" aria-labelledby="kycLinkTitle">
+    <h3 id="kycLinkTitle">One step left: your ID check</h3>
+    <p>It opens in a new tab, on the page of Persona, the company that checks IDs for us. Come back here when you're done.</p>
+    <div class="kyc-panel__actions">
+      <a class="btn btn-primary" id="kycLink" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="kycLinkOpened()">Open my ID check</a>
+    </div>
+    <p class="hint-muted">The link works once. If it has expired, come back to this page and continue from here.</p>
+  </section>`;
+}
+
+function kycWaitPanel() {
+  return `<section class="kyc-panel" aria-labelledby="kycWaitTitle">
+    <h3 id="kycWaitTitle">Nothing more to do right now</h3>
+    <p>We have your ID check and are waiting for the decision. Your status changes here once there is one.</p>
+  </section>`;
+}
+
 function kycReviewPanel() {
   return `<section class="kyc-panel" aria-labelledby="kycReviewTitle">
-    <h3 id="kycReviewTitle">Your verification is under review</h3>
-    <p>We've received your information and it's being reviewed. Your status will update here automatically when the review is complete.</p>
+    <h3 id="kycReviewTitle">Your ID check is under review</h3>
+    <p>A person is looking at it. Your status changes here once there is a decision.</p>
     <ul class="kyc-meanwhile">
-      <li>You don't need to resubmit — one submission is enough.</li>
+      <li>You don't need to send anything again.</li>
       <li>You can keep exploring circles while you wait.</li>
     </ul>
-    <div class="kyc-panel__actions">
-      <button type="button" class="btn btn-ghost" onclick="loadKYC(true)">Refresh status</button>
-      <button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>
-    </div>
   </section>`;
 }
 
@@ -146,7 +179,7 @@ function kycWhatNextPanel() {
     <h4>What happens next</h4>
     <ol class="kyc-steps">
       <li>Enter your date of birth.</li>
-      <li>We review your details to confirm your identity.</li>
+      <li>If we ask for a photo ID check, open the link we show you and follow the steps.</li>
       <li>Your status updates here — no need to check your email.</li>
     </ol>
   </div>`;
@@ -214,7 +247,8 @@ function validateDob(dob) {
 function kycSafeError(ex) {
   const m = (ex && ex.message) ? String(ex.message) : '';
   if (/already verified/i.test(m)) return 'Your identity is already verified.';
-  return "We couldn't submit your verification. Please check your details and try again, or contact support.";
+  if (/temporarily unavailable/i.test(m)) return 'ID checks are not available right now. Nothing was lost: please try again later.';
+  return "We couldn't start your ID check. Please check your details and try again, or contact support.";
 }
 
 async function submitKyc(e) {
@@ -236,23 +270,7 @@ async function submitKyc(e) {
     // Only date_of_birth is sent — the sole field the provider actually uses.
     // Not persisted to storage, not logged, not echoed back after submission.
     const resp = await api('/kyc/submit', { method: 'POST', body: JSON.stringify({ date_of_birth: dob }) });
-    let status = (resp && typeof resp.kyc_status === 'string') ? resp.kyc_status : null;   // backend truth only
-    if (status) { me = me || {}; me.kyc_status = status; }
-    else {
-      // POST accepted but status unreadable — try one refresh, else honest fallback.
-      try { const m = await api('/auth/me'); if (m && m.kyc_status) { me = m; status = m.kyc_status; } } catch (_) {}
-    }
-    SolGuard.release('kyc:submit');
-    if (status) {
-      // Render the exact status the backend returned for THIS submission — not an
-      // optimistic guess and not a second /auth/me fetch that could lag or fail.
-      const st = normalizeKycState(status);
-      kycAnnounce(st.key === 'VERIFIED' ? 'Identity verified.' : 'Verification submitted.');
-      const cEl = document.getElementById('kycContent');
-      if (cEl) { cEl.innerHTML = renderKyc(st); kycLandFocus(); }   // form + entered DOB removed — never echoed back
-    } else {
-      renderKycSubmittedFallback();             // POST ok but status unreadable — never PENDING, never VERIFIED
-    }
+    await kycShowAnswer(resp);
   } catch (ex) {
     const msg = kycSafeError(ex);
     if (/already verified/i.test((ex && ex.message) || '')) { SolGuard.release('kyc:submit'); loadKYC(); return; }
@@ -261,6 +279,65 @@ async function submitKyc(e) {
     SolGuard.release('kyc:submit');
   }
 }
+
+// Render exactly what the backend answered to a submit, never an optimistic guess.
+async function kycShowAnswer(resp) {
+  let status = (resp && typeof resp.kyc_status === 'string') ? resp.kyc_status : null;   // backend truth only
+  if (status) { me = me || {}; me.kyc_status = status; }
+  else {
+    // POST accepted but status unreadable — try one refresh, else honest fallback.
+    try { const m = await api('/auth/me'); if (m && m.kyc_status) { me = m; status = m.kyc_status; } } catch (_) {}
+  }
+  SolGuard.release('kyc:submit');
+  if (!status) { renderKycSubmittedFallback(); return; }   // never PENDING, never VERIFIED
+  const st = normalizeKycState(status);
+  let panel, said = st.key === 'VERIFIED' ? 'Identity verified.' : st.title;
+  // A server that sends no verification_url at all is an older one: keep the state's own panel.
+  if (st.key === 'SUBMITTED' && resp && 'verification_url' in resp) {
+    const url = kycSafeLink(resp.verification_url);
+    if (url) { panel = kycLinkPanel(url); said = 'Your ID check is ready to open.'; }
+    else if (!resp.verification_url) { panel = kycWaitPanel(); said = 'Waiting for the decision.'; }
+  }
+  kycAnnounce(said);
+  const cEl = document.getElementById('kycContent');
+  if (cEl) { cEl.innerHTML = renderKyc(st, panel); kycLandFocus(); }   // form + entered DOB removed — never echoed back
+}
+
+// Only the provider's own https pages: this is where a member shows their ID.
+function kycSafeLink(raw) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' && !u.username && /(^|\.)withpersona\.com$/.test(u.hostname) ? u.href : null;
+  } catch (_) { return null; }
+}
+
+// A fresh link to the check already started. No date of birth: the check has it.
+async function continueKyc() {
+  if (SolGuard.isLocked('kyc:submit')) return;
+  SolGuard.acquire('kyc:submit');
+  const btn = document.getElementById('kBtn');
+  const errSum = document.getElementById('kycErr');
+  if (errSum) errSum.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening…'; }
+  try {
+    await kycShowAnswer(await api('/kyc/submit', { method: 'POST', body: '{}' }));
+  } catch (ex) {
+    SolGuard.release('kyc:submit');
+    if (/already verified/i.test((ex && ex.message) || '')) { loadKYC(); return; }
+    if (errSum) { errSum.textContent = kycSafeError(ex); errSum.style.display = 'block'; if (errSum.focus) errSum.focus(); }
+    if (btn) { btn.disabled = false; btn.textContent = 'Continue my ID check'; }
+  }
+}
+
+// The link works once: when the member comes back to this tab after opening it, show
+// their status again in its place.
+let _kycLinkOpen = false;
+function kycLinkOpened() { _kycLinkOpen = true; }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !_kycLinkOpen) return;
+  _kycLinkOpen = false;
+  loadKYC();
+});
 
 // POST succeeded but the status couldn't be read — honest interim state (not PENDING, not VERIFIED).
 function renderKycSubmittedFallback() {
