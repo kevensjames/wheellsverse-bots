@@ -13,7 +13,8 @@
 // the backend response only. The check itself happens on the provider's page: when the
 // answer to /kyc/submit has a verification_url we link to it, and submitting again
 // gets a fresh link to the same check. Unrecognized/missing → UNKNOWN ("Status unavailable"),
-// never defaulted to PENDING.
+// never defaulted to PENDING. While SOL_FEATURES.id_checks is off, nothing here starts or
+// continues a check: the page shows the status and says checks are paused.
 const KYC_STATE = {
   PENDING:   { key:'PENDING',   title:'Verification required', chip:'pending',  chipLabel:'Verification required', lead:'Confirm your date of birth to verify your identity.' },
   SUBMITTED: { key:'SUBMITTED', title:'Check in progress',     chip:'active',   chipLabel:'In progress',           lead:"Your ID check is started. If you didn't finish it, you can continue." },
@@ -66,9 +67,16 @@ function renderKyc(st, panel) {
   </div>`;
 }
 
+// States that need a check started or continued, which waits while checks are paused.
+function kycPaused(st) { return !featureOn('id_checks') && ['PENDING', 'SUBMITTED', 'REJECTED'].includes(st.key); }
+
 function kycHero(st) {
-  let actions = '';
-  if (st.key === 'PENDING')       actions = `<button type="button" class="btn btn-primary" onclick="kycFocusForm()">Start verification</button>`;
+  let actions = '', lead = st.lead;
+  if (kycPaused(st)) {
+    lead = 'ID checks are paused for now.';
+    actions = `<button type="button" class="btn btn-ghost" onclick="loadKYC(true)">Refresh status</button><button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>`;
+  }
+  else if (st.key === 'PENDING')       actions = `<button type="button" class="btn btn-primary" onclick="kycFocusForm()">Start verification</button>`;
   else if (st.key === 'REJECTED') actions = `<button type="button" class="btn btn-primary" onclick="kycFocusForm()">Try again</button><button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>`;
   else if (st.key === 'SUBMITTED' || st.key === 'MANUAL_REVIEW') actions = `<button type="button" class="btn btn-ghost" onclick="loadKYC(true)">Refresh status</button><button type="button" class="btn btn-ghost" onclick="nav('notifications')">Get help</button>`;
   else if (st.key === 'UNKNOWN')  actions = `<button type="button" class="btn btn-primary" onclick="loadKYC(true)">Retry</button>`;
@@ -77,13 +85,14 @@ function kycHero(st) {
     <div class="kyc-hero__body">
       <span class="status status--${st.chip}">${esc(st.chipLabel)}</span>
       <h2 id="kycHeroTitle" class="kyc-hero__title" tabindex="-1">${esc(st.title)}</h2>
-      <p class="kyc-hero__lead">${esc(st.lead)}</p>
+      <p class="kyc-hero__lead">${esc(lead)}</p>
       ${actions ? `<div class="kyc-hero__actions">${actions}</div>` : ''}
     </div>
   </section>`;
 }
 
 function kycStatePanel(st) {
+  if (kycPaused(st)) return kycPausedPanel();
   if (st.key === 'VERIFIED')  return kycVerifiedPanel();
   if (st.key === 'SUBMITTED') return kycContinuePanel();
   if (st.key === 'MANUAL_REVIEW') return kycReviewPanel();
@@ -140,6 +149,14 @@ function kycWaitPanel() {
   return `<section class="kyc-panel" aria-labelledby="kycWaitTitle">
     <h3 id="kycWaitTitle">Nothing more to do right now</h3>
     <p>We have your ID check and are waiting for the decision. Your status changes here once there is one.</p>
+  </section>`;
+}
+
+function kycPausedPanel() {
+  return `<section class="kyc-panel" aria-labelledby="kycPausedTitle">
+    <h3 id="kycPausedTitle">ID checks are paused</h3>
+    <p>You can't start or continue an ID check right now. There is nothing you need to do: come back to this page later.</p>
+    <p class="hint-muted">You can keep exploring circles in the meantime.</p>
   </section>`;
 }
 
@@ -253,7 +270,7 @@ function kycSafeError(ex) {
 
 async function submitKyc(e) {
   if (e && e.preventDefault) e.preventDefault();
-  if (SolGuard.isLocked('kyc:submit')) return;
+  if (!featureOn('id_checks') || SolGuard.isLocked('kyc:submit')) return;
   const dobEl = document.getElementById('kDob');
   const dobErr = document.getElementById('kDobErr');
   const errSum = document.getElementById('kycErr');
@@ -313,7 +330,7 @@ function kycSafeLink(raw) {
 
 // A fresh link to the check already started. No date of birth: the check has it.
 async function continueKyc() {
-  if (SolGuard.isLocked('kyc:submit')) return;
+  if (!featureOn('id_checks') || SolGuard.isLocked('kyc:submit')) return;
   SolGuard.acquire('kyc:submit');
   const btn = document.getElementById('kBtn');
   const errSum = document.getElementById('kycErr');
