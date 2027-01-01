@@ -70,11 +70,10 @@ def _personalize_copy(prospect: dict, dry_run: bool = True) -> dict:
         # Deterministic, plausible copy — no API call needed
         return {
             "hero_headline": f"Welcome to {name}",
-            "hero_sub": f"Trusted by {prospect.get('review_count', 12)} happy customers in your neighborhood.",
+            "hero_sub": "See what we do, find our hours, and call us in one tap.",
             "about_paragraph": (
-                f"{name} has been serving the community with care for years. "
-                f"Quality work, fair prices, and the kind of personal service "
-                f"that built our reputation one customer at a time."
+                f"This is where {name} tells its own story. We fill this in with "
+                f"you, using facts you give us, before the site goes live."
             ),
             "cta_text": _default_cta(cat),
             "service_cards": _default_cards(cat),
@@ -222,8 +221,8 @@ def _default_cards(category: str) -> list[dict]:
         ],
     }
     return by_cat.get(category, [
-        {"title": "Our Services", "body": "Trusted local work backed by years of word-of-mouth referrals from neighbors."},
-        {"title": "Why Choose Us", "body": "Family-owned, locally operated, transparent pricing — and we answer the phone."},
+        {"title": "Our Services", "body": "A short list of what you do, in your words, checked with you."},
+        {"title": "Why Choose Us", "body": "What sets you apart, in your words, using facts you give us."},
         {"title": "Get in Touch", "body": "Call or text for a free estimate, no high-pressure sales calls afterward."},
     ])
 
@@ -253,6 +252,7 @@ their business. Generic copy = no reply. Specific, locally-flavored, plausible c
 TONE
 - Trusted neighbor, not used-car salesperson
 - NO emojis, NO "transform your life", NO "elevate your experience", NO hype
+- NEVER invent facts: no years in business, awards, prices, guarantees, response times, ownership or reviews that are not listed under BUSINESS DETAILS
 - Reference the actual category-specific services (e.g. "Brake rotor resurfacing" not "Quality service")
 - Reference the actual local area when possible ({city_part})
 

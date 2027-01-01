@@ -139,6 +139,39 @@ class TestSiteGenerator:
         assert "<" not in copy["hero_headline"]
 
 
+class TestHonestCopy:
+    """SiteBoost has no customers yet, so nothing it shows a prospect may claim any."""
+
+    CLAIMS = ("family-owned", "5-star", "trusted by", "happy customers", "most customers", "47+")
+
+    def _assert_clean(self, label, text):
+        found = [c for c in self.CLAIMS if c in text.lower()]
+        assert not found, f"{label} makes an unproven claim: {found}"
+
+    def test_public_pages_and_templates_make_no_unproven_claims(self):
+        root = Path(__file__).resolve().parent.parent
+        files = [*(root / "local_prospect" / "site").glob("*.html"),
+                 *(root / "local_prospect" / "templates").glob("*.html"),
+                 *(root / "frontend" / "siteboost").rglob("*.html")]
+        assert len(files) >= 9
+        for f in files:
+            self._assert_clean(f.name, f.read_text(encoding="utf-8"))
+
+    def test_sample_is_labelled_as_our_own_company(self):
+        root = Path(__file__).resolve().parent.parent
+        html = (root / "frontend" / "siteboost" / "sample" / "index.html").read_text(encoding="utf-8")
+        assert "our own company, not a customer" in html
+
+    def test_default_copy_and_first_email_make_no_unproven_claims(self):
+        copy = site_generator._personalize_copy({"name": "Test Biz", "category": "unlisted"}, dry_run=True)
+        self._assert_clean("default copy", str(copy))
+        body = cold_outreach._email_body_touch1(
+            {"first_name": "Sam", "preview_url": "https://example.com/p/x",
+             "sender_name": "Jay", "sender_company": "SiteBoost"},
+            {"opener": "Hello."})
+        self._assert_clean("first email", body)
+
+
 # ── Stage 4: Cold Outreach ─────────────────────────────────────────────────
 
 class TestColdOutreach:
