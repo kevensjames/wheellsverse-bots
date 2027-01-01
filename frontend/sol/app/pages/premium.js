@@ -3,8 +3,9 @@
 // buildless multi-file split (Phase 2). See docs / sol-refactor memory.
 
 // ── Membership ──────────────────────────────────────────────────────────────────
-// MySol has ONE plan: $14 a month, starting with a member's first circle, and it
-// isn't being charged yet. So this page sells nothing and starts no checkout.
+// MySol has ONE plan: $14 a month. This page is where a member starts, sees and
+// cancels it (see "The $14 membership" below). Until the API says checkout is open,
+// it sells nothing.
 // The old $14.99 SOL Premium plan is no longer offered; a member who still holds
 // it keeps the full view below to see it, get help and cancel it.
 // ═══ SOL Premium — subscription & billing-management center ═══════════════════
@@ -42,7 +43,7 @@ function premDate(s) { return fmtDate(s) || null; }   // canonical "Jul 19, 2026
 function premPrice(cents) { return (typeof cents === 'number' && isFinite(cents)) ? fmt$(cents) : null; }
 function premShowInlineError(msg) { const e = document.getElementById('premActionErr'); if (e) { e.textContent = msg; e.style.display = 'block'; } }
 
-let premiumState = { sub: null, subOk: false, invoices: [], invOk: false };
+let premiumState = { sub: null, subOk: false, invoices: [], invOk: false, plan: null };
 
 async function loadPremium(userInitiated) {
   const el = document.getElementById('premiumContent');
@@ -57,9 +58,11 @@ async function loadPremium(userInitiated) {
   if (ret === 'success') {
     for (let i = 0; i < 3; i++) { try { const s = await api('/subscriptions/me'); if (s && s.is_premium) break; } catch (_) {} await new Promise(r => setTimeout(r, 1500)); }
   }
-  if (ret) history.replaceState(null, '', location.pathname);   // don't re-trigger on refresh
+  const planRet = new URLSearchParams(location.search).get('participation');   // back from paying the $14 plan
+  if (ret || planRet) history.replaceState(null, '', location.pathname);   // don't re-trigger on refresh
 
-  const [subRes, invRes] = await Promise.allSettled([ api('/subscriptions/me'), api('/subscriptions/invoices') ]);
+  const [subRes, invRes, planRes] = await Promise.allSettled([ api('/subscriptions/me'), api('/subscriptions/invoices'), api('/participation/me') ]);
+  premiumState.plan = planRes.status === 'fulfilled' ? planRes.value : null;
   premiumState.subOk = subRes.status === 'fulfilled' && subRes.value && typeof subRes.value === 'object';
   premiumState.sub = premiumState.subOk ? subRes.value : null;
   premiumState.invOk = invRes.status === 'fulfilled' && Array.isArray(invRes.value);
@@ -73,17 +76,22 @@ async function loadPremium(userInitiated) {
     ? `<div class="prem-note prem-note--ok" role="status">Payment received — your membership is active.</div>`
     : `<div class="prem-note" role="status">We're still confirming your payment. This can take a moment — refresh in a bit.</div>`;
   else if (ret === 'cancel') finalNote = `<div class="prem-note" role="status">Checkout canceled — no charge was made.</div>`;
+  if (planRet === 'cancel') finalNote = `<div class="prem-note" role="status">You left the payment page before paying.</div>`;
+  if (planRet === 'success') _planWait = PLAN_CHECKS;
   el.innerHTML = finalNote + renderPremium(st, premiumState.sub);
-  if (userInitiated) { premiumAnnounce(st.label); const h = document.getElementById('premHeroTitle'); if (h) h.focus(); }
+  planKeepChecking();
+  if (userInitiated) { const h2 = document.getElementById('premHeroTitle'); premiumAnnounce((h2 && h2.textContent) || st.label); const h = document.getElementById('premHeroTitle'); if (h) h.focus(); }
 }
 
 function renderPremium(st, s) {
-  // Only someone who still holds the old plan sees the billing controls. An unknown
+  // Only someone who still holds the old plan sees its billing controls. An unknown
   // status shows them the refresh button, never "you have no plan".
   const holdsOldPlan = st.key === 'ACTIVE' || st.key === 'CANCEL_SCHEDULED' || st.key === 'PAST_DUE';
-  if (!holdsOldPlan && st.key !== 'UNKNOWN') return renderMembership();
+  const hasPlan = !!premiumState.plan && String(premiumState.plan.status || 'NONE').toUpperCase() !== 'NONE';
+  if (!holdsOldPlan && (st.key !== 'UNKNOWN' || hasPlan)) return renderMembership();
   return `<div class="prem-grid">
     <div class="prem-main">
+      ${holdsOldPlan && hasPlan ? planHero(planView(premiumState.plan), 'planHeroTitle') : ''}
       ${premiumHero(st, s)}
       ${billingSummary(st, s)}
       ${holdsOldPlan ? manageSection(st, s) : ''}
@@ -96,26 +104,203 @@ function renderPremium(st, s) {
   </div>`;
 }
 
-// The one plan. The price is written here on purpose: /subscriptions/me still
-// returns the old plan's price, and that must never be shown as MySol's price.
+// ═══ The $14 membership ("participation" in the API) ══════════════════════════
+// One screen to start, see and cancel it. Everything shown comes from
+// /participation/me: no date, access or outcome is worked out here, and coming back
+// from Stripe is never treated as having paid. A checkout is offered only when the
+// API says it is open AND quotes exactly $14.
+const PLAN_CENTS = 1400;
+const PLAN_CHECKS = 10, PLAN_CHECK_MS = 3000;   // how long to keep asking after paying
+let _planWait = 0;                              // checks left; 0 = not waiting
+let _planTimer = null;
+
+// What the member sees for what the server said: { key, chip, label, title, lead, buttons }.
+function planView(p) {
+  const v = (key, chip, label, title, lead, buttons = []) => ({ key, chip, label, title, lead, buttons });
+  if (!p || typeof p !== 'object') {
+    return v('UNKNOWN', 'pending', 'Status unavailable', 'Status unavailable', "We couldn't load your membership right now.", ['refresh']);
+  }
+  const status = String(p.status || 'NONE').toUpperCase();
+  const open = p.checkout_open === true && p.price_cents === PLAN_CENTS;
+  const until = premDate(p.current_period_end), price = planPrice(p.price_cents);
+
+  if (status === 'ACTIVE' || status === 'TRIALING') {
+    if (p.cancel_at_period_end === true) {
+      return v('ENDING', 'warning', 'Set to end', until ? `Your membership ends on ${until}.` : 'Your membership is set to end.',
+        `You won't be charged again.${p.can_undo_cancel === true ? '' : ' You can start again after that.'}`, p.can_undo_cancel === true ? ['resume'] : []);
+    }
+    const first = status === 'TRIALING' && premDate(p.trial_end);
+    const next = first || until;
+    return v('ACTIVE', 'active', 'Active', 'Your membership is on.',
+      next ? `Your ${first ? 'first' : 'next'} ${price} payment is on ${next}.` : 'It repeats every month until you cancel.', ['cancel']);
+  }
+  if (status === 'PAST_DUE') {
+    // Access still on: pay the bill. Access off: starting again stops the old bill first.
+    return p.can_join === true
+      ? v('PAST_DUE', 'overdue', 'Payment needed', "Your last payment didn't go through.",
+        'You can pay it now with any card. The card used next month may not change.', ['pay', 'cancel'])
+      : v('PAUSED', 'overdue', 'Payment needed', "Your last payment didn't go through.",
+        'Your membership is paused. Starting again replaces the old payment, so you only pay once.', open ? ['again', 'cancel'] : ['cancel']);
+  }
+  if (status === 'INCOMPLETE' && p.cancel_at_period_end === true) {
+    return v('CANCELLED_EARLY', 'cancelled', 'Cancelled', 'You cancelled before your payment was confirmed.',
+      "If it still goes through, it won't repeat.", open ? ['start'] : []);
+  }
+  if (status === 'INCOMPLETE') {
+    if (_planWait > 0) {
+      return v('CONFIRMING', 'pending', 'Confirming', 'Your payment is being confirmed.',
+        'This can take a minute. Your membership starts as soon as it is done.', ['refresh', 'cancel']);
+    }
+    return v('UNFINISHED', 'pending', 'Not finished', "Your payment isn't finished yet.",
+      'If you already paid, check again in a minute.', open ? ['continue', 'refresh', 'cancel'] : ['refresh', 'cancel']);
+  }
+  if (status === 'CANCELED') {
+    return v('ENDED', 'cancelled', 'Ended', 'Your membership has ended.',
+      open ? `Starting again costs ${price} a month until you cancel.` : 'Nobody is charged right now.', open ? ['again'] : []);
+  }
+  if (status !== 'NONE') {
+    return v('UNKNOWN', 'pending', 'Status unavailable', 'Status unavailable', "We couldn't load your membership right now.", ['refresh']);
+  }
+  if (!open) {
+    return v('NOT_OPEN', 'active', 'Nobody is charged during the beta', '$14 a month',
+      "It starts when you join your first circle. You'll see the price and agree to it before your first payment.", ['circles']);
+  }
+  return v('NONE', 'pending', 'Not started', 'MySol costs $14 a month.', 'It repeats every month until you cancel.', ['start']);
+}
+// "$14", or "$14.50" if the server ever says so. The amount is always the server's.
+function planPrice(cents) { const t = premPrice(cents); return t ? t.replace(/\.00$/, '') : 'monthly'; }
+
+const PLAN_BUTTONS = {
+  start:     ['btn-primary', 'Start membership', 'startMembership(this)'],
+  continue:  ['btn-primary', 'Continue to payment', 'startMembership(this)'],
+  again:     ['btn-primary', 'Start again', 'startMembership(this)'],
+  pay:       ['btn-primary', 'Pay now', 'payMembershipBill(this)'],
+  resume:    ['btn-primary', 'Keep my membership', 'resumeMembership(this)'],
+  cancel:    ['btn-ghost', 'Cancel membership', 'openPlanCancel()'],
+  refresh:   ['btn-ghost', 'Check again', 'loadPremium(true)'],
+  circles:   ['btn-primary', 'Go to your circles', "nav('groups')"],
+};
+function planHero(view, titleId) {
+  const buttons = view.buttons.map(b => { const [cls, text, run] = PLAN_BUTTONS[b]; return `<button type="button" class="btn ${cls}" onclick="${run}">${text}</button>`; }).join('');
+  return `<section class="prem-hero${view.key === 'NOT_OPEN' ? '' : ` prem-hero--${view.chip}`}" data-plan-state="${view.key}" aria-labelledby="${titleId}">
+        <div class="prem-hero__icon" aria-hidden="true"><svg class="ic"><use href="#ic-circles"/></svg></div>
+        <div class="prem-hero__body">
+          <span class="status status--${view.chip}">${esc(view.label)}</span>
+          <h2 id="${titleId}" class="prem-hero__title" tabindex="-1">${esc(view.title)}</h2>
+          <p class="prem-hero__lead">${esc(view.lead)}</p>
+          <div class="prem-hero__actions">${buttons}</div>
+          <p class="err" id="planActionErr" role="alert" style="display:none"></p>
+        </div>
+      </section>`;
+}
 function renderMembership() {
   const history = premiumState.invoices.length || !premiumState.invOk ? billingHistorySection() : '';
   return `<div class="prem-grid">
     <div class="prem-main">
-      <section class="prem-hero" aria-labelledby="premHeroTitle">
-        <div class="prem-hero__icon" aria-hidden="true"><svg class="ic"><use href="#ic-circles"/></svg></div>
-        <div class="prem-hero__body">
-          <span class="status status--active">Nobody is charged during the beta</span>
-          <h2 id="premHeroTitle" class="prem-hero__title" tabindex="-1">$14 a month</h2>
-          <p class="prem-hero__lead">It starts when you join your first circle. You'll see the price and agree to it before your first payment.</p>
-          <div class="prem-hero__actions"><button type="button" class="btn btn-primary" onclick="nav('groups')">Go to your circles</button></div>
-        </div>
-      </section>
+      ${planHero(planView(premiumState.plan), 'premHeroTitle')}
       ${history}
     </div>
     <aside class="prem-side">${onePlanCard()}</aside>
   </div>`;
 }
+
+// After paying, Stripe tells the server, and the server tells us. Keep asking for a
+// short while, then leave the member a "Check again" button.
+function planKeepChecking() {
+  clearTimeout(_planTimer);
+  const view = planView(premiumState.plan);
+  if (view.key !== 'CONFIRMING' && view.key !== 'UNKNOWN') _planWait = 0;   // it's settled
+  if (_planWait <= 0) return;
+  _planTimer = setTimeout(async () => {
+    const page = document.getElementById('page-premium');
+    if (!page || !page.classList.contains('active')) { _planWait = 0; return; }   // they moved on
+    let fresh = null;
+    try { fresh = await api('/participation/me'); } catch (e) { if (_aborted(e)) { _planWait = 0; return; } }
+    if (SolDialog.isOpen('planCancelDialog') || SolGuard.isLocked('participation:cancel')) { planKeepChecking(); return; }   // never redraw under an open question
+    _planWait--;
+    if (fresh) premiumState.plan = fresh;
+    const now = planView(premiumState.plan);
+    if (now.key === 'CONFIRMING') { planKeepChecking(); return; }
+    premiumAnnounce(`${now.title} ${now.lead}`);
+    await loadPremium();
+  }, PLAN_CHECK_MS);
+}
+
+function planError(msg) { const e = document.getElementById('planActionErr'); if (e) { e.textContent = msg; e.style.display = 'block'; } premiumAnnounce(msg); }
+
+// Hand the member to a page hosted by Stripe. The server's own error text is never
+// shown: an older server names its settings in it.
+async function goToStripe(btn, path, field, failed) {
+  if (!SolGuard.acquire('participation:checkout')) return;
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening Stripe…'; }
+  try {
+    const url = safeUrl((await api(path, { method: 'POST' }) || {})[field]);
+    if (!url) throw new Error('no address');
+    window.location.href = url;   // leaves the lock on, so a second press can't open a second page
+  } catch (e) {
+    SolGuard.release('participation:checkout');
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    if (e && (e.status === 409 || e.status === 404)) { await loadPremium(true); return; }   // the server knows something newer: show it
+    planError(e && e.status === 403 ? "Membership payments aren't open yet." : failed);
+  }
+}
+function startMembership(btn) {
+  const p = premiumState.plan;
+  if (!p || p.checkout_open !== true || p.price_cents !== PLAN_CENTS) return;
+  return goToStripe(btn, '/participation/checkout', 'checkout_url', "We couldn't open the payment page. Please try again in a few minutes.");
+}
+function payMembershipBill(btn) {
+  return goToStripe(btn, '/participation/pay', 'payment_url', "We couldn't open the payment page. Please try again in a few minutes.");
+}
+// Back from Stripe with the browser's Back button: the page is restored as it was
+// left, with the button still saying "Opening Stripe…".
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && SolGuard.isLocked('participation:checkout')) { SolGuard.release('participation:checkout'); loadPremium(); }
+});
+
+async function resumeMembership(btn) {
+  if (!SolGuard.acquire('participation:resume')) return;
+  if (btn) btn.disabled = true;
+  try {
+    await api('/participation/resume', { method: 'POST' });
+    await loadPremium(true);   // the next payment date comes from the server
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    if (e && (e.status === 404 || e.status === 403)) await loadPremium(true);
+    else planError("We couldn't keep your membership, so it is still set to end. Please try again in a few minutes.");
+  } finally { SolGuard.release('participation:resume'); }
+}
+
+// Cancel: one press, one question.
+function openPlanCancel() {
+  const p = premiumState.plan || {}, key = planView(p).key, until = premDate(p.current_period_end);
+  document.getElementById('planCancelBody').textContent =
+    key === 'ACTIVE' ? `Your membership stays on until ${until || "the end of the month you paid for"}. Then it ends, and you won't be charged again.`
+    : key === 'PAST_DUE' || key === 'PAUSED' ? "Your membership ends now. We won't try the failed payment again."
+    : "If you have paid, your membership lasts for the month you paid for and doesn't repeat. If you haven't, the payment page is closed.";
+  document.getElementById('planCancelErr').style.display = 'none';
+  const btn = document.getElementById('planCancelConfirm'); btn.disabled = false; btn.textContent = 'Cancel membership';
+  SolDialog.open('planCancelDialog', { opener: document.activeElement, initialFocus: '.btn-ghost', canClose: () => !SolGuard.isLocked('participation:cancel') });
+}
+function closePlanCancel() { if (!SolGuard.isLocked('participation:cancel')) SolDialog.close('planCancelDialog'); }
+async function confirmPlanCancel() {
+  if (!SolGuard.acquire('participation:cancel')) return;
+  const btn = document.getElementById('planCancelConfirm'); btn.disabled = true; btn.textContent = 'Cancelling…';
+  const keep = document.querySelector('#planCancelDialog .btn-ghost'); if (keep) keep.disabled = true;
+  try {
+    await api('/participation/cancel', { method: 'POST' });
+    SolDialog.close('planCancelDialog', { restoreFocus: false });
+    _planWait = 0;
+    await loadPremium(true);   // show what the server now says, never assume
+  } catch (e) {
+    const err = document.getElementById('planCancelErr');
+    err.textContent = "We couldn't cancel your membership, so it is still on. Please try again in a few minutes.";
+    err.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Cancel membership';
+  } finally { if (keep) keep.disabled = false; SolGuard.release('participation:cancel'); }
+}
+
 function onePlanCard() {
   return `<div class="side-card">
     <h3>One plan</h3>
@@ -217,7 +402,7 @@ function billingHistorySection() {
     return `<tr>
       <td data-label="Date">${esc(date)}</td>
       <td data-label="Amount" class="tnum">${esc(amt)}</td>
-      <td data-label="Plan">SOL Premium</td>
+      <td data-label="Plan">${inv && inv.amount_cents === PLAN_CENTS ? 'Membership' : 'SOL Premium'}</td>
       <td data-label="Status"><span class="status status--${iv.chip}">${esc(iv.label)}</span></td>
       <td data-label="Receipt" class="prem-receipt">${receipt ? `<a class="link-btn" href="${esc(receipt)}" target="_blank" rel="noopener noreferrer">Receipt</a>` : ''}</td>
     </tr>`;
