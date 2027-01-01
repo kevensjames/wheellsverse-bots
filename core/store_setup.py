@@ -46,7 +46,7 @@ CATALOG: List[Dict] = [
     {
         "store_key": "prompt_bible",
         "name": "The Prompt Bible",
-        "description": "10,000 ChatGPT prompts across 20 categories — business, marketing, crypto, productivity.",
+        "description": "200 copy-paste AI prompts in 20 categories, 10 in each. PDF download.",
         "amount_cents": 4700,  # $47
         "recurring": False,
     },
@@ -60,7 +60,7 @@ CATALOG: List[Dict] = [
     {
         "store_key": "social_templates",
         "name": "Social Media Template Pack",
-        "description": "365 days of pre-written Facebook + Instagram posts for AI/income/crypto niches.",
+        "description": "60 pre-written social media posts for Instagram, LinkedIn and Twitter, with hashtags. CSV download.",
         "amount_cents": 3700,  # $37
         "recurring": False,
     },
