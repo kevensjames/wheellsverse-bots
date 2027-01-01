@@ -30,6 +30,7 @@ npm i -D playwright && npx playwright install chromium
 node tests/sol-frontend/journeys.mjs
 node tests/sol-frontend/records-journey.mjs   # F1-F3 across three personas, loopback only
 node tests/sol-frontend/schedule-journey.mjs  # turns and due dates: propose, agree, report, confirm
+node tests/sol-frontend/record-messages-journey.mjs # each message opens its own circle
 ```
 
 ## What each covers
