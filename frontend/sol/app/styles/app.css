@@ -736,3 +736,15 @@ td{padding:.75rem 1rem;border-top:1px solid var(--line)}
 .rec-leave .btn-danger:hover{background:#a5281b}
 .rec-leave ul{margin:.25rem 0 .75rem 1.25rem;padding:0}
 .rec-leave__facts{font-weight:600;margin:.75rem 0 .25rem}
+/* Deleting your account (pages/delete-account.js) */
+.da{max-width:640px}
+.da h2{font-size:1.1rem;margin:0 0 .5rem}
+.da h3{font-size:1rem;margin:1rem 0 .5rem}
+.da p{margin:0 0 .75rem}
+.da ul{margin:0 0 .75rem 1.25rem;padding:0}
+.da li{margin-bottom:.75rem}
+.da .btn{min-height:44px}
+.da .btn[hidden]{display:none}   /* .btn sets its own display */
+.da .btn-danger{background:#c0392b;border-color:#a5281b}   /* as .rec-leave: the dark theme's red is too light under white text */
+.da .btn-danger:hover{background:#a5281b}
+.da-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}

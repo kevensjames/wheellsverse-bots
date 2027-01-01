@@ -9,6 +9,7 @@ window.SOL_FEATURES = {
   record_only: false,   // Record-only circles: members pay outside MYSOL, MYSOL keeps records (pages/records.js)
   record_schedules: false,   // Turns and due dates on the Records page (pages/schedule.js); needs record_only too
   record_leave: false,   // Leaving a record-only circle, on the Records page (pages/leave.js); needs record_only too
+  account_delete: false,   // Settings page where a member deletes their own account (pages/delete-account.js)
 };
 
 // MySol's one price, $14 a month. A checkout may only start when the API quotes
