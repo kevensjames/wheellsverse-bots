@@ -306,6 +306,10 @@ async function loadRecords() {
   }
 }
 
+// Open this page on one circle (from a message about it). A circle the member is no
+// longer in falls back to their first one, as loadRecords() does.
+function recOpen(id) { if (id) _recGroupId = id; nav('records'); }
+
 async function recRefresh() {
   const box = _recBody();
   [_recBook, _recSchedule] = await Promise.all([api(_recPath('')), schLoad(_recGroupId)]);

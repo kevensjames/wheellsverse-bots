@@ -104,6 +104,8 @@ ok(/Everyone else agreed\. If you do not answer, the others can mark you as not 
 daysPass(7);
 t = await as('member');
 ok(/MYSOL does not send them a message, so try to reach them yourself first\./.test(t.text()) && /Everyone sees this, Ben too\./.test(t.text()) && /They stay in the circle and in the records/.test(t.text()), 'after 7 days: what marking does, before the button');
+t.run('_recSchedule.choices.sends_messages = true');
+ok(/MYSOL sends messages, but people can miss them, so try to reach them yourself first\./.test(words(t.run('schSectionHtml(_recSchedule)'))) && !/does not send/.test(t.run('schSectionHtml(_recSchedule)')), 'once the server sends messages, the page says so');
 ok(!silentBtn.test((await as('fourth')).html()), 'nobody gets a button about themselves');
 t = await press('member', 'without');
 ok(t.sent().path === `/groups/${G}/schedule/proposals/${id}/without/${ID.fourth}` && t.sent().body === undefined && t.live.textContent === 'Saved.', 'the request names the version and the member, and carries nothing else');

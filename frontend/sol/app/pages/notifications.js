@@ -23,6 +23,17 @@ const NOTIF_TYPES = {
   SUBSCRIPTION_RENEWAL:  { cat:'PREMIUM',  pri:'NORMAL', nav:'premium',   act:'View membership' },
   BADGE_AWARDED:         { cat:'GENERAL',  pri:'LOW',    nav:'dashboard', act:'View dashboard' },
   ANNOUNCEMENT_POSTED:   { cat:'GENERAL',  pri:'LOW',    nav:null,        act:null },
+  // Record-only circles. Members pay outside MYSOL, so these are circle updates, never
+  // payment updates, and they open the circle's Records page. The server makes none of
+  // them until its messages are switched on.
+  RECORD_SCHEDULE_PROPOSED: { cat:'CIRCLES', pri:'HIGH',   nav:'records', act:'Open circle' },
+  RECORD_ANSWER_REMINDER:   { cat:'CIRCLES', pri:'HIGH',   nav:'records', act:'Open circle' },
+  RECORD_MARKED_SILENT:     { cat:'CIRCLES', pri:'HIGH',   nav:'records', act:'Open circle' },
+  RECORD_SCHEDULE_AGREED:   { cat:'CIRCLES', pri:'NORMAL', nav:'records', act:'Open circle' },
+  RECORD_PAYMENT_DUE:       { cat:'CIRCLES', pri:'NORMAL', nav:'records', act:'Open circle' },
+  RECORD_PAYMENT_MISSED:    { cat:'CIRCLES', pri:'HIGH',   nav:'records', act:'Open circle' },
+  RECORD_PAYMENT_RECORDED:  { cat:'CIRCLES', pri:'HIGH',   nav:'records', act:'Open circle' },
+  RECORD_PAYMENT_DISPUTED:  { cat:'CIRCLES', pri:'HIGH',   nav:'records', act:'Open circle' },
 };
 const NOTIF_CAT = {
   PAYMENTS: { label:'Payment',    icon:'ic-payments' },
@@ -37,7 +48,7 @@ const NOTIF_PRI = {
 };
 // Only these internal app destinations may be navigated to — the payload never
 // supplies a route string, so navigation targets come solely from this allowlist.
-const NOTIF_NAV_ALLOW = ['dashboard', 'groups', 'payments', 'bank', 'kyc', 'premium', 'goals', 'timeline', 'notifications'];
+const NOTIF_NAV_ALLOW = ['dashboard', 'groups', 'payments', 'bank', 'kyc', 'premium', 'goals', 'timeline', 'notifications', 'records'];
 const NOTIF_TABS = [
   { key:'all', label:'All' }, { key:'attention', label:'Needs attention' }, { key:'payments', label:'Payments' },
   { key:'circles', label:'Circles' }, { key:'account', label:'Account' }, { key:'read', label:'Read' },
@@ -52,7 +63,8 @@ function normalizeNotification(n) {
   const pri = NOTIF_PRI[t.pri] || NOTIF_PRI.NORMAL;
   const read = !!n.read_at;
   let action = null;
-  if (t.nav && NOTIF_NAV_ALLOW.indexOf(t.nav) !== -1) {
+  const open = t.nav !== 'records' || featureOn('record_only');   // no button to a page that is switched off
+  if (t.nav && open && NOTIF_NAV_ALLOW.indexOf(t.nav) !== -1) {
     const gid = (t.cat === 'CIRCLES' && _isUuid(n.related_group_id)) ? n.related_group_id : null;
     action = { label: t.act, nav: t.nav, gid };
   }
@@ -231,6 +243,7 @@ function notifCard(n) {
 // Safe deep-link: destination comes from the type-derived allowlist; a circle id
 // (validated uuid) opens that circle. No payload route string ever reaches nav().
 function notifGo(dest, gid) {
+  if (dest === 'records') { recOpen(_isUuid(gid) ? gid : null); return; }
   if (gid && _isUuid(gid) && typeof showGroup === 'function') { showGroup(gid); return; }
   if (NOTIF_NAV_ALLOW.indexOf(dest) !== -1 && typeof nav === 'function') nav(dest);
 }
