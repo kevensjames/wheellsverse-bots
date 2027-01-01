@@ -60,6 +60,7 @@
     <div class="nav-section">Account</div>
     <button type="button" class="nav-item" data-page="premium" onclick="nav('premium')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-premium"/></svg> Membership</button>
     <button type="button" class="nav-item" data-page="admin" data-feature="catalog" data-admin hidden onclick="nav('admin')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-circles"/></svg> Circle admin</button>
+    <button type="button" class="nav-item" data-page="settings" data-feature="account_delete" hidden onclick="nav('settings')"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-verify"/></svg> Settings</button>
     <button type="button" class="nav-item logout" onclick="logout()"><svg class="ic nav-icon" aria-hidden="true"><use href="#ic-signout"/></svg> Sign out</button>
   </nav>
 </aside>
@@ -443,6 +444,15 @@
     <div id="recordsBody"><div class="spinner"></div></div>
   </div>
 
+  <!-- Settings (deleting your account; flag-gated behind SOL_FEATURES.account_delete) -->
+  <div class="page" id="page-settings">
+    <div id="settingsLive" class="sr-only" role="status" aria-live="polite"></div>
+    <div class="circles-head">
+      <div><h1>Settings</h1><p class="sub">Your MySol account.</p></div>
+    </div>
+    <div id="settingsBody"><div class="spinner"></div></div>
+  </div>
+
   <!-- Goals -->
   <div class="page" id="page-goals">
     <div id="goalsLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
@@ -588,6 +598,7 @@
       <button type="button" class="more-item" onclick="navMore('trust')"><svg class="ic" aria-hidden="true"><use href="#ic-score"/></svg>SOL Score</button>
       <button type="button" class="more-item" onclick="navMore('community')"><svg class="ic" aria-hidden="true"><use href="#ic-community"/></svg>Community</button>
       <button type="button" class="more-item" onclick="navMore('premium')"><svg class="ic" aria-hidden="true"><use href="#ic-premium"/></svg>Membership</button>
+      <button type="button" class="more-item" data-feature="account_delete" hidden onclick="navMore('settings')"><svg class="ic" aria-hidden="true"><use href="#ic-verify"/></svg>Settings</button>
     </div>
   </div>
 </div>
@@ -618,6 +629,7 @@
 <script src="/sol/app/pages/records.js"></script>
 <script src="/sol/app/pages/schedule.js"></script>
 <script src="/sol/app/pages/leave.js"></script>
+<script src="/sol/app/pages/delete-account.js"></script>
 <script src="/sol/app/main.js"></script>
 </body>
 </html>
