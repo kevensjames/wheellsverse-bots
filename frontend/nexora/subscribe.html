@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Subscribe — NEXORA Creator Page</title>
+<title>Creator page | NEXORA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,8 +15,6 @@ nav{background:rgba(6,8,16,0.95);border-bottom:1px solid var(--border);padding:0
 .logo span{color:var(--gold)}
 .nav-cta{background:linear-gradient(135deg,var(--cyan),#00a8cc);color:#000;padding:.5rem 1.2rem;border-radius:8px;font-weight:700;font-size:.85rem;text-decoration:none}
 .nav-right{display:flex;gap:12px;align-items:center}
-.nav-fan-link{color:rgba(232,237,245,0.6);font-size:.85rem;font-weight:500;text-decoration:none;transition:color .2s}
-.nav-fan-link:hover{color:var(--cyan)}
 .logo{text-decoration:none}
 
 /* PROFILE HEADER */
@@ -28,38 +26,10 @@ nav{background:rgba(6,8,16,0.95);border-bottom:1px solid var(--border);padding:0
 .profile-name{font-size:1.4rem;font-weight:800;letter-spacing:-0.5px}
 .profile-handle{font-size:.875rem;color:var(--text2);margin-bottom:10px}
 .profile-bio{font-size:.9rem;color:var(--text2);max-width:500px;line-height:1.6;margin-bottom:16px}
-.profile-stats{display:flex;gap:28px}
-.prof-stat .num{font-size:1.1rem;font-weight:800}
-.prof-stat .lbl{font-size:.75rem;color:var(--text2)}
 
 /* LAYOUT */
-.layout{max-width:860px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:1fr 320px;gap:24px}
+.layout{max-width:860px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px}
 @media(max-width:700px){.layout{grid-template-columns:1fr}}
-
-/* CONTENT PREVIEW */
-.preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:24px}
-.preview-thumb{aspect-ratio:1;border-radius:6px;overflow:hidden;position:relative;cursor:pointer}
-.preview-thumb img{width:100%;height:100%;object-fit:cover;filter:blur(8px);transform:scale(1.1)}
-.thumb-placeholder{width:100%;height:100%;background:linear-gradient(135deg,var(--surface2),var(--surface));display:flex;align-items:center;justify-content:center;font-size:1.8rem}
-.lock-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);font-size:1.5rem}
-.preview-label{text-align:center;font-size:.85rem;color:var(--text2);margin-bottom:24px}
-
-/* SUBSCRIBE CARD */
-.sub-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;position:sticky;top:80px}
-.sub-card-header{background:linear-gradient(135deg,rgba(0,212,255,.08),rgba(168,85,247,.06));padding:24px;border-bottom:1px solid var(--border)}
-.sub-price{font-size:2.2rem;font-weight:800;letter-spacing:-1px;color:var(--gold)}
-.sub-price span{font-size:.9rem;font-weight:500;color:var(--text2)}
-.sub-desc{font-size:.8rem;color:var(--text2);margin-top:4px}
-.sub-perks{padding:20px 24px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--border)}
-.perk{display:flex;align-items:center;gap:10px;font-size:.875rem}
-.perk::before{content:'✓';color:var(--green);font-weight:800;font-size:.9rem;flex-shrink:0}
-.sub-actions{padding:20px 24px;display:flex;flex-direction:column;gap:10px}
-.btn-sub{width:100%;padding:15px;border-radius:10px;font-weight:700;font-size:1rem;cursor:pointer;border:none;transition:all .25s}
-.btn-sub.primary{background:linear-gradient(135deg,var(--cyan),#00a8cc);color:#000}
-.btn-sub.primary:hover{opacity:.85;transform:translateY(-1px)}
-.btn-sub.ghost{background:transparent;color:var(--cyan);border:1px solid var(--border2)}
-.btn-sub.ghost:hover{background:rgba(0,212,255,.08)}
-.sub-note{font-size:.72rem;color:var(--text3);text-align:center}
 
 /* POSTS FEED */
 .feed-post{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:16px}
@@ -69,102 +39,44 @@ nav{background:rgba(6,8,16,0.95);border-bottom:1px solid var(--border);padding:0
 .post-name{font-size:.875rem;font-weight:700}
 .post-time{font-size:.75rem;color:var(--text2)}
 .post-body{padding:0 20px 20px;font-size:.9rem;color:var(--text2);line-height:1.65}
-.post-locked{margin:0 20px 20px;padding:32px;border:2px dashed var(--border2);border-radius:10px;text-align:center;background:rgba(0,212,255,.02)}
-.post-locked h4{font-size:.9rem;font-weight:700;margin-bottom:6px}
-.post-locked p{font-size:.8rem;color:var(--text2);margin-bottom:16px}
-.unlock-btn{background:linear-gradient(135deg,var(--cyan),#00a8cc);color:#000;border:none;padding:10px 24px;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;transition:opacity .2s}
-.unlock-btn:hover{opacity:.85}
+.post-title{font-weight:700;color:var(--text);margin-bottom:6px}
+.post-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.notice{max-width:520px;margin:18vh auto 0;padding:0 20px;text-align:center;color:var(--text2);line-height:1.6}
+.notice h1{font-size:1.5rem;color:var(--text);margin-bottom:10px}
+.notice a{color:var(--cyan)}
+.side-note{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;font-size:.875rem;color:var(--text2);line-height:1.6;align-self:start}
+.side-note strong{display:block;color:var(--text);margin-bottom:6px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 
 <nav>
   <a href="/nexora" class="logo">NEX<span>ORA</span></a>
-  <div class="nav-right">
-    <a href="/nexora/fan" class="nav-fan-link">Fan Login</a>
-    <a href="/nexora#pricing" class="nav-cta">Become a Creator →</a>
-  </div>
+  <a href="/nexora/creator" class="nav-cta">Make a creator page</a>
 </nav>
 
-<!-- PROFILE BANNER -->
-<div class="profile-banner"></div>
-<div class="profile-wrap">
-  <div class="profile-avatar">J</div>
-  <div class="profile-info">
-    <div class="profile-name">Creator Name</div>
-    <div class="profile-handle">@yourhandle · NEXORA Founding Creator</div>
-    <div class="profile-bio">Exclusive content, behind the scenes, live streams, and more. Subscribe to unlock everything I create.</div>
-    <div class="profile-stats">
-      <div class="prof-stat"><div class="num">0</div><div class="lbl">Subscribers</div></div>
-      <div class="prof-stat"><div class="num">0</div><div class="lbl">Posts</div></div>
-      <div class="prof-stat"><div class="num">0</div><div class="lbl">Live streams</div></div>
-    </div>
-  </div>
+<!-- Shown until a real creator loads. Never put a sample profile here. -->
+<div class="notice" id="notice">
+  <h1 id="notice-title">Loading…</h1>
+  <p id="notice-text"></p>
 </div>
 
-<!-- MAIN LAYOUT -->
-<div class="layout">
-  <div>
-    <!-- Preview grid -->
-    <div class="preview-grid">
-      <div class="preview-thumb"><div class="thumb-placeholder">🖼️</div><div class="lock-overlay">🔒</div></div>
-      <div class="preview-thumb"><div class="thumb-placeholder">🎥</div><div class="lock-overlay">🔒</div></div>
-      <div class="preview-thumb"><div class="thumb-placeholder">📸</div><div class="lock-overlay">🔒</div></div>
-      <div class="preview-thumb"><div class="thumb-placeholder">🎵</div><div class="lock-overlay">🔒</div></div>
-      <div class="preview-thumb"><div class="thumb-placeholder">🎬</div><div class="lock-overlay">🔒</div></div>
-      <div class="preview-thumb"><div class="thumb-placeholder">✨</div><div class="lock-overlay">🔒</div></div>
-    </div>
-    <div class="preview-label">Subscribe to unlock all content</div>
-
-    <!-- Free post -->
-    <div class="feed-post">
-      <div class="post-header">
-        <div class="post-avatar">J</div>
-        <div class="post-meta">
-          <div class="post-name">Creator Name</div>
-          <div class="post-time">Welcome post · Free</div>
-        </div>
-      </div>
-      <div class="post-body">Hey! Welcome to my NEXORA page. Subscribe to get access to all my exclusive content — photos, videos, behind the scenes, and live streams. Can't wait to connect with you here! 🙏</div>
-    </div>
-
-    <!-- Locked post -->
-    <div class="feed-post">
-      <div class="post-header">
-        <div class="post-avatar">J</div>
-        <div class="post-meta">
-          <div class="post-name">Creator Name</div>
-          <div class="post-time">Exclusive content 🔒</div>
-        </div>
-      </div>
-      <div class="post-locked">
-        <h4>🔒 Subscriber-only content</h4>
-        <p>Subscribe to unlock this post and all future exclusive content.</p>
-        <button type="button" class="unlock-btn" onclick="scrollToSub()">Unlock for $9.99/mo</button>
-      </div>
+<div id="profile" hidden>
+  <div class="profile-banner"></div>
+  <div class="profile-wrap">
+    <div class="profile-avatar" id="p-avatar"></div>
+    <div class="profile-info">
+      <div class="profile-name" id="p-name"></div>
+      <div class="profile-handle" id="p-handle"></div>
+      <div class="profile-bio" id="p-bio"></div>
     </div>
   </div>
-
-  <!-- SUBSCRIBE CARD -->
-  <div>
-    <div class="sub-card" id="sub-card">
-      <div class="sub-card-header">
-        <div class="sub-price">$9.99<span>/month</span></div>
-        <div class="sub-desc">Cancel anytime · Instant access</div>
-      </div>
-      <div class="sub-perks">
-        <div class="perk">All exclusive photos & videos</div>
-        <div class="perk">Full-length live streams</div>
-        <div class="perk">Direct messages</div>
-        <div class="perk">Early access to new content</div>
-        <div class="perk">Cancel anytime, no contracts</div>
-      </div>
-      <div class="sub-actions">
-        <input type="email" id="sub-email" placeholder="Enter your email to subscribe" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-family:inherit;font-size:.9rem;margin-bottom:4px;outline:none" onfocus="this.style.borderColor='rgba(0,212,255,.4)'" onblur="this.style.borderColor='rgba(0,212,255,0.1)'">
-        <button type="button" class="btn-sub primary" onclick="subscribe()">Subscribe — $9.99/mo</button>
-        <button type="button" class="btn-sub ghost" onclick="sendTip()">Send a Tip ❤️</button>
-        <div class="sub-note">Powered by NEXORA · 90% goes to creator · Secure checkout via Stripe</div>
-      </div>
+  <div class="layout">
+    <div id="posts"></div>
+    <div class="side-note">
+      <strong>Paid subscriptions aren't open yet</strong>
+      You can read this creator's free posts here. Nothing is charged on NEXORA today.
     </div>
   </div>
 </div>
@@ -173,131 +85,83 @@ nav{background:rgba(6,8,16,0.95);border-bottom:1px solid var(--border);padding:0
 const API = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
   ? 'http://localhost:5050'
   : '';  // same-origin in prod (app.wheellsverse.com)
+const HANDLE = (new URLSearchParams(window.location.search).get('h') || '').trim();
+const $ = id => document.getElementById(id);
 
-// ── Creator handle from URL param ─────────────────────────────────────────────
-const params  = new URLSearchParams(window.location.search);
-const HANDLE  = params.get('h') || '';
-let   stripeUrl = 'https://buy.stripe.com/aFa28q6TX6lI72d9sva3u04';
+function showNotice(title, text) {
+  $('notice-title').textContent = title;
+  $('notice-text').textContent  = text;
+  $('notice').hidden  = false;
+  $('profile').hidden = true;
+}
 
-// Load real creator profile if handle is provided
+// Every value below comes from a creator, so it is only ever set as text.
+function postCard(post, name) {
+  const card = document.createElement('div');
+  card.className = 'feed-post';
+  const add = (cls, text, parent) => {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  };
+  const header = add('post-header', '', card);
+  add('post-avatar', name[0].toUpperCase(), header);
+  const meta = add('post-meta', '', header);
+  add('post-name', name, meta);
+  if (post.created_at) add('post-time', new Date(post.created_at * 1000).toLocaleDateString(), meta);
+  const body = add('post-body', '', card);
+  if (post.title) add('post-title', post.title, body);
+  add('', post.body || '', body);
+  return card;
+}
+
 async function loadCreator() {
-  if (!HANDLE) return;
-  try {
-    const r = await fetch(API + '/api/nx/creator/' + HANDLE);
-    if (!r.ok) return;
-    const d = await r.json();
-    document.querySelector('.profile-name')?.insertAdjacentText && null;
-    const nameEl = document.querySelector('.profile-name');
-    const handleEl = document.querySelector('.profile-handle');
-    const bioEl = document.querySelector('.profile-bio');
-    const avatarEl = document.querySelector('.profile-avatar');
-    const subsPriceEls = document.querySelectorAll('[data-price]');
-    if (nameEl)   nameEl.textContent   = d.name || 'Creator';
-    if (handleEl) handleEl.textContent = '@' + (d.handle || HANDLE) + ' · NEXORA Creator';
-    if (bioEl)    bioEl.textContent    = d.bio || 'Exclusive content, behind the scenes, live streams and more.';
-    if (avatarEl) avatarEl.textContent = (d.name || 'C')[0].toUpperCase();
-    // Update stats
-    const statNums = document.querySelectorAll('.prof-stat .num');
-    if (statNums[0]) statNums[0].textContent = d.subscribers || 0;
-    // Update price
-    const price = d.price || 9.99;
-    document.querySelectorAll('.sub-price').forEach(el => {
-      el.innerHTML = '$' + price.toFixed(2) + '<span>/month</span>';
-    });
-    document.querySelectorAll('.unlock-btn').forEach(el => {
-      el.textContent = 'Unlock for $' + price.toFixed(2) + '/mo';
-    });
-    // Subscribe button
-    document.querySelectorAll('.btn-sub.primary').forEach(el => {
-      el.textContent = 'Subscribe — $' + price.toFixed(2) + '/mo';
-    });
-    // Use creator's custom stripe link if set
-    if (d.stripe_link) stripeUrl = d.stripe_link;
-    // Load free posts
-    loadFreePosts(HANDLE);
-  } catch(e) {}
-}
-
-async function loadFreePosts(handle) {
-  try {
-    const r = await fetch(API + '/api/nx/creator/' + handle + '/posts');
-    if (!r.ok) return;
-    const d = await r.json();
-    const free = (d.posts || []).filter(p => p.access === 'free' && !p.locked);
-    if (!free.length) return;
-    // Replace the static welcome post body with real content
-    const feedEl = document.querySelector('.feed-post .post-body');
-    if (feedEl && free[0]) feedEl.textContent = free[0].body || feedEl.textContent;
-  } catch(e) {}
-}
-
-// ── Subscribe flow ─────────────────────────────────────────────────────────────
-async function subscribe() {
-  const emailEl = document.getElementById('sub-email');
-  const email   = emailEl ? emailEl.value.trim() : '';
-
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    emailEl.style.borderColor = 'rgba(255,77,109,.6)';
-    emailEl.placeholder = 'Enter a valid email address';
+  if (!HANDLE) {
+    showNotice('No creator chosen', 'Open the link that a creator shared with you to see their page.');
     return;
   }
-
-  if (email) {
-    // Enroll in ConvertKit + record lead
-    try {
-      await fetch(API + '/api/lead', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source: 'nexora_subscribe', topic: 'nexora',
-                               metadata: { creator: HANDLE } })
-      });
-    } catch(e) {}
-    // If we have creator handle, pre-record subscriber (optimistic, confirmed on Stripe webhook)
-    if (HANDLE) {
-      try {
-        await fetch(API + '/api/nx/subscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ creator_handle: HANDLE, fan_email: email, price_paid: 0 })
-        });
-      } catch(e) {}
+  const path = API + '/api/nx/creator/' + encodeURIComponent(HANDLE);
+  try {
+    const r = await fetch(path);
+    if (r.status === 404) {
+      showNotice('Creator not found', 'Check the link, or ask the creator to send it again.');
+      return;
     }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const creator = await r.json();
+    const name = creator.name || HANDLE;
+    document.title = name + ' | NEXORA';
+    $('p-avatar').textContent = name[0].toUpperCase();
+    $('p-name').textContent   = name;
+    $('p-handle').textContent = '@' + (creator.handle || HANDLE);
+    $('p-bio').textContent    = creator.bio || '';
+
+    const pr = await fetch(path + '/posts');
+    if (!pr.ok) throw new Error('HTTP ' + pr.status);
+    const free = ((await pr.json()).posts || []).filter(p => p.access === 'free' && !p.locked);
+    const box = $('posts');
+    if (free.length) free.forEach(p => box.appendChild(postCard(p, name)));
+    else box.textContent = 'No free posts yet.';
+
+    $('notice').hidden  = true;
+    $('profile').hidden = false;
+  } catch (e) {
+    showNotice("This page couldn't load", 'Please try again in a few minutes.');
   }
-
-  window.open(stripeUrl, '_blank');
 }
 
-async function sendTip() {
-  const emailEl = document.getElementById('sub-email');
-  const email   = emailEl ? emailEl.value.trim() : '';
-  if (email) {
-    try {
-      await fetch(API + '/api/lead', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source: 'nexora_tip', topic: 'nexora' })
-      });
-    } catch(e) {}
-  }
-  window.open('https://buy.stripe.com/dRmdR81zDeSeeuF347a3u03', '_blank');
-}
-
-function scrollToSub() {
-  document.getElementById('sub-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-// Boot
 loadCreator();
 </script>
 
-<footer style="text-align:center;padding:24px 16px;border-top:1px solid #1e2535;margin-top:2rem;font-size:.82em;color:#555">
-  <p>© 2026 NEXORA · Powered by WheellsVerse AI</p>
+<footer style="text-align:center;padding:24px 16px;border-top:1px solid #1e2535;margin-top:2rem;font-size:.82em;color:#8899aa">
+  <p>© 2026 NEXORA, part of WheellsVerse</p>
   <p style="margin-top:8px">
     <a href="/terms" style="color:#00d4ff;text-decoration:none">Terms of Use</a> &nbsp;·&nbsp;
     <a href="/privacy" style="color:#00d4ff;text-decoration:none">Privacy Policy</a> &nbsp;·&nbsp;
     <a href="/disclaimer" style="color:#00d4ff;text-decoration:none">Disclaimer</a>
   </p>
-  <p style="margin-top:6px;font-size:.9em">By subscribing, you agree to our <a href="/terms" style="color:#00d4ff;text-decoration:none">Terms of Use</a> and <a href="/privacy" style="color:#00d4ff;text-decoration:none">Privacy Policy</a>.</p>
 </footer>
 </body>
 </html>

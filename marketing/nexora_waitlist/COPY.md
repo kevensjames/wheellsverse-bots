@@ -1,5 +1,9 @@
 # NEXORA — Founding-Creator Waitlist (Kit / ck.page)
 
+> **Do not use this copy yet (checked Dec 23, 2026).** Paid subscriptions, tips,
+> pay-per-view, messages and payouts aren't working for creators, so the promises
+> below aren't true today.
+
 Paste-ready copy for the hosted Kit landing page at `wheellsverse.ck.page/nexora`
 (the page itself must be created in the Kit dashboard — Kit's API can't create
 hosted landing pages). The tag + welcome sequence are wired by

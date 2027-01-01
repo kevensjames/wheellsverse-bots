@@ -88,31 +88,9 @@ Generate recruitment content:
         result = self.claude(prompt, system=SYSTEM, max_tokens=1500)
         path = self.save_output(result, f"nexora_recruit_{ts}.md", ext="md")
 
-        try:
-            from core.facebook import get_facebook
-            from core.instagram import get_instagram
-            lines = result.split("\n")
-            fb_lines, ig_lines = [], []
-            in_fb, in_ig = False, False
-            for line in lines:
-                if "FACEBOOK" in line.upper():
-                    in_fb, in_ig = True, False
-                elif "INSTAGRAM" in line.upper():
-                    in_fb, in_ig = False, True
-                elif "DIRECT" in line.upper():
-                    in_fb = in_ig = False
-                elif in_fb:
-                    fb_lines.append(line)
-                elif in_ig:
-                    ig_lines.append(line)
-            fb = get_facebook()
-            ig = get_instagram()
-            if fb.is_configured() and fb_lines:
-                fb.post("\n".join(fb_lines).strip())
-            if ig.is_configured() and ig_lines:
-                ig.post("\n".join(ig_lines).strip())
-        except Exception as e:
-            self.logger.debug("NEXORA recruit post skipped: %s", e)
+        # Drafts only. This used to post to Facebook and Instagram by itself, with
+        # claims (live video, instant payouts, spot counts) that aren't true yet.
+        # A person reads and posts it.
 
         try:
             from core.telegram import notify
