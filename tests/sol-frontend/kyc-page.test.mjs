@@ -35,7 +35,7 @@ function load() {
     if (answer.kyc_status) me.kyc_status = answer.kyc_status;
     return answer;
   };
-  vm.runInContext('api = __api;', box);
+  vm.runInContext('api = __api; SOL_FEATURES.id_checks = true;', box);
 }
 const V = (code) => vm.runInContext(code, box);
 const html = () => els.kycContent.innerHTML;
@@ -108,6 +108,22 @@ test('coming back from the check reads the status again', async () => {
   me.kyc_status = 'VERIFIED';
   await back(); assert(html().includes('kycLink'), 'changed before the link was opened');
   V('kycLinkOpened()'); await back(); assert(VERIFIED.test(html()));
+});
+test('while checks are paused, no member can start or continue one', async () => {
+  for (const s of ['PENDING', 'SUBMITTED', 'REJECTED']) {
+    load(); V('SOL_FEATURES.id_checks = false');
+    const page = await open(s);
+    assert(page.includes('ID checks are paused'), s);
+    assert(!/kycForm|kDob|continueKyc|kycFocusForm|Start verification|Try again/.test(page), s); assert(!VERIFIED.test(page), s);
+    await submit({ kyc_status: 'SUBMITTED' }); await go({ kyc_status: 'SUBMITTED' });
+    assert.deepEqual(sent, [], s);
+  }
+});
+test('paused checks change nothing for members who are verified or under review', async () => {
+  V('SOL_FEATURES.id_checks = false');
+  assert(VERIFIED.test(await open('VERIFIED'))); assert(!html().includes('paused'));
+  assert((await open('MANUAL_REVIEW')).includes('under review')); assert(!html().includes('paused'));
+  assert((await open('')).includes('Status unavailable'));
 });
 test('the page never asks for a social security number', () => {
   assert(!/ssn|social security/i.test(readFileSync(join(APP, 'pages/kyc.js'), 'utf8').replace(/^\/\/.*$/gm, '')));
