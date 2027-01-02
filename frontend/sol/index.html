@@ -189,6 +189,7 @@
       <li><a href="/sol/glossary">Names for a circle</a></li>
       <li><a href="/privacy.html">Privacy</a></li>
       <li><a href="/terms.html">Terms</a></li>
+      <li data-support hidden>Help: <a data-support-link></a></li>
     </ul>
     <p>© 2026 MySol, a <a href="/">WheellsVerse</a> product</p>
   </div>
@@ -209,6 +210,7 @@
       <input type="password" id="loginPassword" autocomplete="current-password" required></div>
     <p class="err" id="loginErr" role="alert"></p>
     <button type="submit" class="btn btn--lime" id="loginBtn">Sign in</button>
+    <p data-feature="password_reset" hidden><button type="button" class="textlink" onclick="showForgotStep()">Forgot your password?</button></p>
   </form>
 
   <form id="registerForm" onsubmit="handleRegister(event)" hidden>
@@ -234,9 +236,27 @@
     <button type="submit" class="btn btn--lime" id="totpBtn">Finish signing in</button>
     <button type="button" class="btn" onclick="switchTab('login')">Back to sign in</button>
   </form>
+
+  <!-- "Forgot your password?" (SOL_FEATURES.password_reset) -->
+  <form id="forgotForm" onsubmit="handleForgot(event)" hidden>
+    <h2 id="forgotTitle" tabindex="-1">Get a new password</h2>
+    <div id="forgotAsk">
+      <p>Enter the email you signed up with. If it has a MySol account, we’ll send a link that works for 1 hour.</p>
+      <div><label for="forgotEmail">Email</label>
+        <input type="email" id="forgotEmail" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <p class="err" id="forgotErr" role="alert"></p>
+      <button type="submit" class="btn btn--lime" id="forgotBtn">Send me a link</button>
+    </div>
+    <p id="forgotSent" hidden>If nothing comes in a few minutes, look in your spam folder<span data-support hidden> or write to <a data-support-link></a></span>.</p>
+    <button type="button" class="btn" onclick="switchTab('login')">Back to sign in</button>
+  </form>
+
+  <p class="hint" data-support hidden>Need help? Write to <a data-support-link></a>.</p>
 </dialog>
 
 <script src="/sol/app/core/session.js"></script>
+<script src="/sol/app/core/features.js"></script>
+<script src="/sol/app/core/support.js"></script>
 <script>
 const API = 'https://sol-api-production.up.railway.app';
 
@@ -253,6 +273,7 @@ function closeModal() {
 function switchTab(tab) {
   // Leaving the two-step code (e.g. "Back to sign in") restores the normal tabs.
   document.getElementById('totpForm').hidden = true;
+  document.getElementById('forgotForm').hidden = true;
   document.querySelector('.tabs').hidden = false;
   for (const [name, form, button] of [['login', 'loginForm', 'tabLogin'], ['register', 'registerForm', 'tabRegister']]) {
     document.getElementById(form).hidden = tab !== name;
@@ -261,11 +282,17 @@ function switchTab(tab) {
   }
 }
 door.addEventListener('click', (e) => { if (e.target === door) closeModal(); });
-// Other pages link here with #sign-in or #sign-up.
+// Other pages link here with #sign-in, #sign-up or #forgot-password.
 function openFromHash() {
+  if (location.hash === '#forgot-password' && featureOn('password_reset')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    openModal('login'); showForgotStep();
+    return;
+  }
   const tab = { '#sign-in': 'login', '#sign-up': 'register' }[location.hash];
   if (tab) { history.replaceState(null, '', location.pathname + location.search); openModal(tab); }
 }
+applyFeatureFlags();
 addEventListener('hashchange', openFromHash);
 openFromHash();
 
@@ -395,6 +422,47 @@ async function handleTotp(e) {
   } catch(ex) {
     err.textContent = ex.message; err.style.display = 'block';
   } finally { btn.textContent = 'Finish signing in'; btn.disabled = false; }
+}
+
+function showForgotStep() {
+  document.getElementById('loginForm').hidden = true;
+  document.querySelector('.tabs').hidden = true;
+  document.getElementById('forgotForm').hidden = false;
+  document.getElementById('forgotTitle').textContent = 'Get a new password';
+  document.getElementById('forgotAsk').hidden = false;
+  document.getElementById('forgotSent').hidden = true;
+  document.getElementById('forgotErr').style.display = 'none';
+  const email = document.getElementById('forgotEmail');
+  email.value = document.getElementById('loginEmail').value; email.focus();
+}
+
+// The server gives the same answer whether or not the address has an account,
+// and so does this page.
+async function handleForgot(e) {
+  e.preventDefault();
+  const btn = document.getElementById('forgotBtn');
+  const err = document.getElementById('forgotErr');
+  const say = (text) => { err.textContent = text; err.style.display = 'block'; };
+  err.style.display = 'none';
+  btn.textContent = 'Sending…'; btn.disabled = true;
+  try {
+    const r = await fetch(API + '/auth/forgot-password', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email: document.getElementById('forgotEmail').value })
+    });
+    if (r.ok) {
+      const title = document.getElementById('forgotTitle');
+      title.textContent = 'Check your email';
+      document.getElementById('forgotAsk').hidden = true;
+      document.getElementById('forgotSent').hidden = false;
+      title.focus();
+    } else if (r.status === 422) say('Type your whole email address, like name@example.com.');
+    else if (r.status === 429) say('Too many requests. Wait 15 minutes, then try again.');
+    else say('Something went wrong on our side. Try again in a few minutes.');
+  } catch {
+    say('We couldn’t reach MySol. Check your connection, then try again.');
+  } finally { btn.textContent = 'Send me a link'; btn.disabled = false; }
 }
 
 async function handleRegister(e) {
