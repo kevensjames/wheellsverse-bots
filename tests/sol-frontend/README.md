@@ -22,6 +22,7 @@ node tests/sol-frontend/records-page.test.mjs # record-only records page (F1-F3)
 node tests/sol-frontend/schedule-page.test.mjs # turns and due dates behind SOL_FEATURES.record_schedules
 node tests/sol-frontend/silent-member.test.mjs # going on without a silent member, when the server offers it (not at the same time as schedule-page: same test file)
 node tests/sol-frontend/leave-page.test.mjs   # leaving a record-only circle behind SOL_FEATURES.record_leave (not at the same time as schedule-page: same test file)
+node tests/sol-frontend/record-messages.test.mjs # messages of record-only circles open their circle
 node tests/sol-frontend/harness-records.test.mjs # records fixture: record routes (unknown -> 404), personas, persona switch
 
 # Browser journeys — needs Playwright (a dev-only tool; the app stays buildless):
@@ -29,6 +30,7 @@ npm i -D playwright && npx playwright install chromium
 node tests/sol-frontend/journeys.mjs
 node tests/sol-frontend/records-journey.mjs   # F1-F3 across three personas, loopback only
 node tests/sol-frontend/schedule-journey.mjs  # turns and due dates: propose, agree, report, confirm
+node tests/sol-frontend/record-messages-journey.mjs # each message opens its own circle
 ```
 
 ## What each covers

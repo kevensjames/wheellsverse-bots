@@ -8,15 +8,16 @@
 // nothing here runs: no request is sent and the Records page is unchanged.
 //
 // A schedule is a plan the members agree to. Members pay each other OUTSIDE MYSOL.
-// Nothing here collects, holds, sends or promises money, reminds anyone, or adds
-// amounts up into a balance, a penalty or a score.
+// Nothing here collects, holds, sends or promises money, or adds amounts up into a
+// balance, a penalty or a score.
 //   - the organizer proposes the amount, how often, the start date and the order;
 //   - it counts once the members agreed to exactly that version;
 //   - each turn shows who receives it, when it is due and what each payer recorded;
 //   - someone who left stays visible, with what was recorded for their turn;
 //   - when one last member does not answer, the others can go on without them, only
 //     if the server offers it (proposal.silent; its switch is off, an open owner
-//     choice). MYSOL sends that member nothing: they see the notice when they look.
+//     choice). The server says whether it also sends members messages
+//     (choices.sends_messages); without that they see the notice only when they look.
 // Backend: GET /groups/{id}/schedule and POST .../schedule/proposals[/{id}/agree].
 // The server is the authority: due dates and states are its answers, never worked
 // out here.
@@ -69,6 +70,7 @@ const SCH_STR = {
   silentLast: '{name} is the only one who has not agreed yet. If they do not answer, you can mark them as not responding from {when}.',
   silentFew: '{name} is the only one who has not agreed yet. This circle is too small to go on without them: at least three others have to agree.',
   silentCanMark: '{name} is the only one who has not agreed, and the time to answer is over. MYSOL does not send them a message, so try to reach them yourself first.',
+  silentCanMarkTold: '{name} is the only one who has not agreed, and the time to answer is over. MYSOL sends messages, but people can miss them, so try to reach them yourself first.',
   silentMarkHint: 'Everyone sees this, {name} too. It also counts as your own agreement to go on without them.',
   silentStays: 'They stay in the circle and in the records, with their turn and the payments in the plan.',
   silentMark: 'Mark {name} as not responding',
@@ -248,7 +250,7 @@ function _schSilentHtml(s) {
   }
   if (!q.enough_others) return line('silentFew', 'hint-muted');
   if (!n) {
-    return over(q.can_mark_from) ? box(line('silentCanMark') + line('silentMarkHint', 'hint-muted') + stays + btn('without', 'silentMark')) : line('silentLast', 'hint-muted');
+    return over(q.can_mark_from) ? box(line(s.choices.sends_messages ? 'silentCanMarkTold' : 'silentCanMark') + line('silentMarkHint', 'hint-muted') + stays + btn('without', 'silentMark')) : line('silentLast', 'hint-muted');
   }
   const ready = over(n.can_go_on_from) && !n.waiting_for.length;
   return box(line('silentNotice')
