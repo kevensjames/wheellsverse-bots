@@ -138,6 +138,7 @@ tr:hover td{background:var(--surface-2)}
   <button type="button" class="nav-item" data-page="payouts" onclick="nav('payouts')">💸 Payouts</button>
   <button type="button" class="nav-item" data-page="cycles" onclick="nav('cycles')">⊙ Cycles</button>
   <button type="button" class="nav-item" data-page="kyc" onclick="nav('kyc')">✦ KYC Queue</button>
+  <button type="button" class="nav-item" data-page="reports" id="reportsNav" style="display:none" onclick="nav('reports')">⚑ Reports</button>
 
   <div class="section-title">Tools</div>
   <button type="button" class="nav-item" data-page="reconcile" onclick="nav('reconcile')">⚡ Reconcile</button>
@@ -281,6 +282,27 @@ tr:hover td{background:var(--surface-2)}
     </div>
   </div>
 
+  <!-- Reports about what members write (shown only when the server's community_safety switch is on) -->
+  <div class="page" id="page-reports">
+    <h1>Reports</h1><p class="sub">What members reported, oldest first. Aim to answer each within <span id="reportsHours">24</span> hours.</p>
+    <div class="alert alert-ok" id="reportsMsg" role="status" style="display:none"></div>
+    <div class="alert alert-err" id="reportsErr" role="alert" style="display:none"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Reported</th><th>What they wrote</th><th>Written by</th><th>Reason</th><th>Answer</th></tr></thead>
+        <tbody id="reportsTable"><tr><td colspan="5" class="empty"><div class="spinner" style="margin:1rem auto"></div></td></tr></tbody>
+      </table>
+    </div>
+    <h2 style="margin:1.5rem 0 .5rem;font-size:1.05rem">Members who can't post</h2>
+    <p class="sub">They keep their circles, due dates and payments.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member</th><th>Since</th><th></th></tr></thead>
+        <tbody id="pausesTable"></tbody>
+      </table>
+    </div>
+  </div>
+
   <!-- Reconcile -->
   <div class="page" id="page-reconcile">
     <h1>Reconcile</h1><p class="sub">Trigger a full ledger reconciliation</p>
@@ -390,6 +412,7 @@ function showApp() {
   loadOverview();
   loadUsers();
   loadGroupsData();
+  checkReportsOn();
   refreshHaltBanner();
 }
 
@@ -601,10 +624,83 @@ function nav(page) {
   document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
   if (page === 'payments') loadRetries();
   if (page === 'kyc') renderKYC();
+  if (page === 'reports') loadReports();
   if (page === 'cycles') loadCyclesData();
   if (page === 'payouts') loadPayoutsData();
   if (page === 'audit') loadAuditLog();
   if (page === 'security') loadSecurity();
+}
+
+// ── Reports about what members write ──────────────────────────────────────────
+// The server's own switch decides. Off, or on a server without it, the menu entry
+// stays hidden and no report route is called.
+async function checkReportsOn() {
+  let s = null;
+  try { s = await api('/community/safety'); } catch (_) { /* an older server: stays hidden */ }
+  const on = !!(s && s.enabled === true);
+  document.getElementById('reportsNav').style.display = on ? '' : 'none';
+  if (on && Number.isInteger(s.answer_within_hours)) document.getElementById('reportsHours').textContent = String(s.answer_within_hours);
+}
+
+const REPORT_KINDS = { POST: 'Post', COMMENT: 'Comment', MESSAGE: 'Circle message', ANNOUNCEMENT: 'Announcement', POLL: 'Poll', MEMBER: 'Member' };
+
+async function loadReports() {
+  const tb = document.getElementById('reportsTable'), pt = document.getElementById('pausesTable');
+  tb.innerHTML = '<tr><td colspan="5" class="empty"><div class="spinner" style="margin:1rem auto"></div></td></tr>';
+  try {
+    const rows = await api('/admin/community/reports?status=OPEN&limit=500') || [];
+    rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    tb.innerHTML = rows.length ? rows.map(reportRow).join('') : '<tr><td colspan="5" class="empty">No open reports</td></tr>';
+  } catch (e) { tb.innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
+  try {
+    const paused = await api('/admin/community/posting-pauses') || [];
+    pt.innerHTML = paused.length ? paused.map(p => `<tr><td>${esc(p.name || 'No name')}</td><td>${esc(fmtDate(p.paused_at))}</td>
+      <td><button type="button" class="btn btn-ghost btn-sm" onclick="setPosting(${jsArg(p.user_id)}, 'allow')">Let them post again</button></td></tr>`).join('')
+      : '<tr><td colspan="3" class="empty">Nobody</td></tr>';
+  } catch (e) { pt.innerHTML = `<tr><td colspan="3" class="empty">${esc(e.message)}</td></tr>`; }
+}
+
+function reportRow(r) {
+  const member = r.target_type === 'MEMBER';
+  const said = r.text != null ? esc(r.text) : `<span style="color:var(--muted)">${member ? 'The report is about the member' : 'Deleted since'}</span>`;
+  const act = (what, label, cls) => `<button type="button" class="btn ${cls} btn-sm" onclick="answerReport(${jsArg(r.id)}, '${what}')">${label}</button>`;
+  const canHide = !member && r.text != null && !r.hidden;
+  const posting = r.author_id
+    ? `<div style="margin-top:.4rem"><button type="button" class="btn btn-ghost btn-sm" onclick="setPosting(${jsArg(r.author_id)}, '${r.author_paused ? 'allow' : 'pause'}')">${r.author_paused ? 'Let them post again' : 'Stop them posting'}</button></div>` : '';
+  return `<tr>
+    <td style="white-space:nowrap">${esc(fmtDate(r.created_at))}${r.overdue ? '<br><span class="badge badge-red">Late</span>' : ''}</td>
+    <td style="max-width:380px;white-space:pre-wrap;overflow-wrap:anywhere">${said}<div style="color:var(--muted);font-size:.75rem;margin-top:.3rem">${esc(REPORT_KINDS[r.target_type] || r.target_type)}${r.circle ? ' in ' + esc(r.circle) : ''}${r.hidden ? ' · already hidden' : ''}</div></td>
+    <td>${esc(r.author_name || 'Not known')}${posting}</td>
+    <td style="max-width:220px;overflow-wrap:anywhere">${esc(r.reason || 'None given')}</td>
+    <td><div style="display:flex;gap:.4rem;flex-wrap:wrap">${canHide ? act('hide', 'Hide it', 'btn-primary') : act('close', 'Dealt with', 'btn-primary')}${act('dismiss', 'Nothing wrong', 'btn-ghost')}</div></td>
+  </tr>`;
+}
+
+const REPORT_ANSWERS = {
+  hide: [{ status: 'ACTIONED', hide: true }, 'Hidden, and every open report on it is closed.'],
+  close: [{ status: 'ACTIONED' }, 'Report closed.'],
+  dismiss: [{ status: 'DISMISSED' }, 'Report closed. Nothing was hidden.'],
+};
+function answerReport(id, what) {
+  const [body, done] = REPORT_ANSWERS[what];
+  return reportsDo('/admin/community/reports/' + encodeURIComponent(id) + '/resolve', { method: 'POST', body: JSON.stringify(body) }, done);
+}
+function setPosting(userId, what) {
+  const stop = what === 'pause';
+  if (stop && !confirm('Stop this member posting?\n\nThey keep their circles, due dates and payments. You can undo this here.')) return Promise.resolve();
+  return reportsDo('/admin/community/members/' + encodeURIComponent(userId) + '/posting-pause', { method: stop ? 'PUT' : 'DELETE' },
+    stop ? 'They can no longer post.' : 'They can post again.');
+}
+let _reportsBusy = false;
+async function reportsDo(path, opts, done) {
+  if (_reportsBusy) return;
+  _reportsBusy = true;
+  const ok = document.getElementById('reportsMsg'), err = document.getElementById('reportsErr');
+  ok.style.display = err.style.display = 'none';
+  try { await api(path, opts); ok.textContent = done; ok.style.display = 'block'; }
+  catch (e) { err.textContent = e.message; err.style.display = 'block'; }
+  finally { _reportsBusy = false; }
+  await loadReports();
 }
 
 // ── Audit log (#1) ────────────────────────────────────────────────────────────
@@ -1061,7 +1157,7 @@ function formatApiError(d, fallback) {
       return field ? `${field}: ${msg}` : msg;
     }).join('; ');
   }
-  return d.detail.msg || JSON.stringify(d.detail);
+  return d.detail.msg || d.detail.message || JSON.stringify(d.detail);
 }
 
 // Text from the API (member names and e-mails, circle names, bank names, provider codes,

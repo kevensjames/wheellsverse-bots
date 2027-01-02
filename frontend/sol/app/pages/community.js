@@ -47,6 +47,7 @@ function normalizeCommunityPost(p) {
   const validDate = created && !isNaN(created.getTime());
   return {
     ref, body, mine,
+    authorId: mine ? null : p.author_id,                      // for blocking; never rendered
     authorLabel: mine ? 'You' : 'SOL member',
     scope: p.group_id ? 'CIRCLE' : 'GENERAL',                 // only grounded category — no backend category field
     createdISO: validDate ? created.toISOString() : null,
@@ -63,7 +64,7 @@ function normalizeComment(c) {
   const mine = !!myId && c.user_id === myId;
   const created = c.created_at ? new Date(c.created_at) : null;
   const validDate = created && !isNaN(created.getTime());
-  return { ref, body, mine, authorLabel: mine ? 'You' : 'SOL member',
+  return { ref, body, mine, authorId: mine ? null : c.user_id, authorLabel: mine ? 'You' : 'SOL member',
     createdISO: validDate ? created.toISOString() : null, createdText: validDate ? commWhen(created) : null };
 }
 
@@ -96,6 +97,7 @@ async function loadCommunity(reset) {
   const lm = document.getElementById('commLoadMore'); if (lm) lm.style.display = 'none';
   // Best-effort refresh of `me` so "You"/"My posts" is accurate — never blocks the feed.
   if (!me || !me.id) { try { const m = await api('/auth/me'); if (m && m.id) me = m; } catch (_) {} }
+  await commLoadSafety();                                  // no request while SOL_FEATURES.community_safety is off
   try {
     const raw = await api(`/feed?limit=${COMM_PAGE}&offset=0`);
     const list = Array.isArray(raw) ? raw : [];
@@ -183,6 +185,7 @@ function commCard(p) {
       <button type="button" class="comm-act${liked ? ' is-on' : ''}" id="comm-like-${esc(p.ref)}" onclick="commToggleLike('${esc(p.ref)}')" aria-pressed="${liked ? 'true' : 'false'}"><span aria-hidden="true">♥</span> ${esc(commLikeLabel(p.ref))}</button>
       <button type="button" class="comm-act" onclick="commToggleComments('${esc(p.ref)}',this)" aria-expanded="${open ? 'true' : 'false'}" aria-controls="comm-c-${esc(p.ref)}"><span aria-hidden="true">💬</span> Comments</button>
       <button type="button" class="comm-act" onclick="openReportDialog('POST','${esc(p.ref)}',this)"><span aria-hidden="true">⚑</span> Report</button>
+      ${commBlockButton(p.ref, p.authorId, 'comm-act')}
     </div>
     <div class="comm-comments" id="comm-c-${esc(p.ref)}" style="display:${open ? 'block' : 'none'}"></div>
   </article></li>`;
@@ -255,6 +258,7 @@ function commCommentsHtml(postId, list) {
           <span class="comm-comment__who">${c.mine ? '<span class="comm-you">You</span>' : esc(c.authorLabel)}</span>${c.createdISO ? `<time class="comm-comment__meta" datetime="${esc(c.createdISO)}">${esc(c.createdText)}</time>` : ''}
           <div class="comm-comment__body">${esc(c.body)}</div>
           <button type="button" class="comm-comment__report" onclick="openReportDialog('COMMENT','${esc(c.ref)}',this)">Report</button>
+          ${commBlockButton(c.ref, c.authorId, 'comm-comment__report')}
         </li>`).join('')}</ul>`
     : `<p class="comm-comments__empty">No comments yet — be the first to reply.</p>`;
   return `${rows}
@@ -285,7 +289,7 @@ async function postComment(postId, btn) {
     await commLoadComments(postId);                   // re-fetch; textarea is replaced (draft cleared only on success)
     commAnnounce('Comment posted.');
   } catch (e) {
-    if (err) { err.textContent = safeError(e); err.style.display = 'block'; }   // draft preserved on failure
+    if (err) { err.textContent = commErrorText(e); err.style.display = 'block'; }   // draft preserved on failure
     SolGuard.release('community:comment:' + postId);
     if (btn) { btn.disabled = false; btn.textContent = 'Comment'; }
     return;
@@ -329,8 +333,8 @@ async function postFeed() {
     const first = document.querySelector('#feedList .comm-post');
     if (first) { first.setAttribute('tabindex', '-1'); first.focus(); }
   } catch (e) {
-    if (err) { err.textContent = safeError(e); err.style.display = 'block'; }   // draft preserved (ta not cleared)
-  } finally { SolGuard.release('community:post'); btn.disabled = false; btn.textContent = 'Post'; }
+    if (err) { err.textContent = commErrorText(e); err.style.display = 'block'; }   // draft preserved (ta not cleared)
+  } finally { SolGuard.release('community:post'); btn.disabled = commSafety.paused; btn.textContent = 'Post'; }
 }
 
 function commSetFilter(f) {
@@ -377,13 +381,14 @@ async function submitReport() {
   SolGuard.acquire('community:report');
   if (submit) { submit.disabled = true; submit.textContent = 'Submitting…'; }
   try {
-    await api('/community/report', { method: 'POST', body: JSON.stringify({ target_type: type, target_id: id, reason }) });   // no optimistic removal — content stays visible
+    const r = await api('/community/report', { method: 'POST', body: JSON.stringify({ target_type: type, target_id: id, reason }) });   // no optimistic removal — content stays visible
     dlg.dataset.busy = '0'; SolGuard.release('community:report');
     closeReportDialog();
-    commAnnounce('Thanks — your report was submitted for review.');
+    const thanks = commReportThanks(r);
+    if (thanks) commNotice(thanks); else commAnnounce('Thanks — your report was submitted for review.');
   } catch (e) {
     dlg.dataset.busy = '0'; SolGuard.release('community:report');
-    if (err) { err.textContent = safeError(e); err.style.display = 'block'; }
+    if (err) { err.textContent = commErrorText(e); err.style.display = 'block'; }
     if (submit) { submit.disabled = false; submit.textContent = 'Submit report'; }
   }
 }
