@@ -207,5 +207,14 @@ await scenario('[X13] reconcile report: currency and a non-object answer', async
   checkHtml(app.V('formatReconcileReport(__r)', { __r: TAG }), 'reconcile report (non-object)');
 });
 
+await scenario('[X14] reports: the reported words, author, circle, reason and paused members', async () => {
+  const app = makeAdmin(path => (path.startsWith('/admin/community/reports') ? res(200, [{ id: JSID, target_type: TAG, text: TAG, hidden: false, author_id: JSID, author_name: ATTR, author_paused: false, circle: TAG, reason: ATTR, created_at: '2027-01-01T00:00:00Z' }])
+    : path.startsWith('/admin/community/posting-pauses') ? res(200, [{ user_id: JSID, name: TAG, paused_at: '2027-01-01T00:00:00Z' }]) : res(200, [])));
+  app.V('loadReports()');
+  await settle();
+  checkHtml(app.element('reportsTable').innerHTML, 'reports');
+  checkHtml(app.element('pausesTable').innerHTML, 'paused members');
+});
+
 console.log(`\nadmin XSS: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -379,8 +379,18 @@
         <li>For anything about your account, use <a role="button" tabindex="0" onclick="nav('payments')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nav('payments')}">Payments</a>, <a role="button" tabindex="0" onclick="nav('bank')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nav('bank')}">Bank</a>, <a role="button" tabindex="0" onclick="nav('kyc')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nav('kyc')}">Verify ID</a>, <a role="button" tabindex="0" onclick="nav('premium')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nav('premium')}">Membership</a>, or <a role="button" tabindex="0" onclick="nav('notifications')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nav('notifications')}">Notifications</a>.</li>
         <li>See something unsafe, misleading, or abusive? Use <strong>Report</strong> on a post or comment to send it for review — reporting isn't an instant judgment.</li>
         <li>Posts can't be edited or deleted after posting yet, so please write with care.</li>
+        <li id="commSupportLine" hidden></li>
       </ul>
     </details>
+
+    <!-- Blocked members (pages/community-safety.js; hidden unless SOL_FEATURES.community_safety and the server's switch are on) -->
+    <details class="comm-guidelines" id="commBlocked" hidden>
+      <summary id="commBlockedHead">Blocked members</summary>
+      <p class="comm-note">You and a blocked member don't see each other's posts or comments. Circles, due dates and payments stay visible to both of you.</p>
+      <ul class="comm-blocked" id="commBlockedList"></ul>
+    </details>
+    <p class="comm-notice" id="commNotice" hidden></p>
+    <p class="comm-notice" id="commPaused" hidden></p>
 
     <div class="comm-composer">
       <label for="feedBody">Share with the community</label>
@@ -429,6 +439,21 @@
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" onclick="closeReportDialog()">Cancel</button>
           <button type="button" class="btn btn-primary" id="commReportSubmit" onclick="submitReport()">Submit report</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bank-modal" id="commBlockDialog" role="dialog" aria-modal="true" aria-labelledby="commBlockTitle" aria-describedby="commBlockNote">
+      <div class="modal">
+        <h3 id="commBlockTitle">Block this member?</h3>
+        <p id="commBlockNote" class="comm-report__note">You won't see each other's posts or comments. Circle payments and due dates stay visible to both of you. You can unblock them on this page.</p>
+        <div class="comm-report__field comm-check">
+          <label><input type="checkbox" id="commBlockReport" checked> Also report what they wrote to MySol</label>
+        </div>
+        <p class="err" id="commBlockErr" role="alert" style="display:none"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeBlockDialog()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="commBlockSubmit" onclick="submitBlock()">Block</button>
         </div>
       </div>
     </div>
@@ -614,6 +639,7 @@
 <script src="/sol/app/pages/premium.js"></script>
 <script src="/sol/app/pages/notifications.js"></script>
 <script src="/sol/app/pages/community.js"></script>
+<script src="/sol/app/pages/community-safety.js"></script>
 <script src="/sol/app/pages/goals.js"></script>
 <script src="/sol/app/pages/records.js"></script>
 <script src="/sol/app/pages/schedule.js"></script>
