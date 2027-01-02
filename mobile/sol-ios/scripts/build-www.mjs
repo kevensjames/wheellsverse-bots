@@ -56,8 +56,8 @@ function edit(relative, change) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-// Staff pages stay on the web.
-const skipped = new Set(['admin.html', 'styleguide.html']);
+// Staff pages stay on the web, and so does the page that an e-mailed reset link opens.
+const skipped = new Set(['admin.html', 'styleguide.html', 'reset-password.html']);
 cpSync(source, join(out, 'sol'), {
   recursive: true,
   filter: (path) => !skipped.has(path.slice(source.length + 1)),

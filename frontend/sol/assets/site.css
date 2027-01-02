@@ -197,6 +197,12 @@ button,input{font:inherit;color:inherit}
 .door .btn{width:100%;min-height:3.1rem}
 .door .hint{font-size:.9375rem;color:var(--mute);margin-top:.35rem}
 .err{display:none;color:var(--danger);font-weight:500}
+.textlink{padding:.35rem 0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+#forgotAsk>*+*,.door section>*+*{margin-top:1rem}
+#forgotTitle:focus{outline:0}
+/* reset-password.html: the same card, on a page of its own */
+.door--page{width:min(100%,26rem);max-height:none;padding:0;border-radius:0;overflow:visible}
+.page .door--page h1{max-width:none;font-size:2rem} .door--page h1:focus{outline:0}
 .invite-note{padding:.8rem 1rem;border-radius:.8rem;background:#EEFBC4}
 
 /* the explainer pages */

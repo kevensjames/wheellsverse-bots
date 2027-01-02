@@ -1,11 +1,14 @@
 // SOL member app — core/features.js
-// Classic script (shared global scope); loaded FIRST by app.html. Centralized
+// Classic script (shared global scope); loaded FIRST by app.html, and by the
+// public pages for the switches that concern them. Centralized
 // feature flags. Every flag is OFF by default; a flagged surface (a nav entry,
 // a route) appears only when its flag is true. Phase 3 Circle Catalog ships dark
 // behind SOL_FEATURES.catalog until the real Phase 3 backend contract is live —
 // see docs/sol/PHASE3_API_CONTRACT.md.
 window.SOL_FEATURES = {
   catalog: false,   // Phase 3 — Circle Catalog browse (mock-backed; backend is a separate repo)
+  password_reset: false,   // "Forgot your password?" on the sign-in page, and reset-password.html
+  support_address: false,   // MySol's support address (core/support.js holds it) on the public pages
   record_only: false,   // Record-only circles: members pay outside MYSOL, MYSOL keeps records (pages/records.js)
   record_schedules: false,   // Turns and due dates on the Records page (pages/schedule.js); needs record_only too
   record_leave: false,   // Leaving a record-only circle, on the Records page (pages/leave.js); needs record_only too
